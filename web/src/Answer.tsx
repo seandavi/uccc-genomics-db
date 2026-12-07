@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
-  BREAKDOWN_DIMS, accrual, accrualWindowLabel, barLength, criterionBody, criterionLabel, fillYears, fmtCount, fmtPerYear, isEmptyDefinition, pct, pivotAxes, populationLabel, tierFor, yearSlots,
+  BREAKDOWN_DIMS, accrual, defaultBreakdown, accrualWindowLabel, barLength, criterionBody, criterionLabel, fillYears, fmtCount, fmtPerYear, isEmptyDefinition, pct, pivotAxes, populationLabel, tierFor, yearSlots,
 } from "./cohort.ts";
 import { Start } from "./Start.tsx";
 import type { Recent } from "./cohort.ts";
 import type { BreakdownDim, CountResult, Definition, Operation, Options, PivotResult, YearCount } from "./types.ts";
 
-export const TABS = ["Accrual", "Breakdown", "Pivot", "Data notes"] as const;
+export const TABS = ["Accrual", "Breakdown", "Pivot"] as const;
 export type Tab = (typeof TABS)[number];
 
 export const SUPPRESSED = "Fewer than 5 patients, or hidden so that a small count cannot be worked out by subtraction";
@@ -71,9 +71,15 @@ function selectTab(t: Tab, onTab: (t: Tab) => void): void {
   document.getElementById(`tab-${TABS.indexOf(t)}`)?.focus();
 }
 
-function DataFootnote({onTab}: {onTab: (t: Tab) => void}) {
-  return <p className="hint footnote">{DATA_FOOTNOTE}{" "}
-    <button type="button" className="btn-tertiary" onClick={() => selectTab("Data notes", onTab)}>More in Data notes</button></p>;
+/** What the data can't say, and this cohort's notes from the API (issue 159: these were a tab of their own). */
+function DataFootnote({notes}: {notes: string[]}) {
+  return (
+    <div className="hint footnote">
+      <p>{DATA_FOOTNOTE}</p>
+      {notes.length > 0 && <details><summary>Data notes for this cohort</summary>
+        <ul>{notes.map((n, i) => <li key={i}>{n}</li>)}</ul></details>}
+    </div>
+  );
 }
 
 function Funnel({r, d}: {r: CountResult; d: Definition}) {
@@ -92,7 +98,8 @@ function Funnel({r, d}: {r: CountResult; d: Definition}) {
           </li>
         ))}
       </ol>
-      <p className="legend"><span className="swatch hatched" aria-hidden="true" /> {`<${r.min_cell}`}: {SUPPRESSED.toLowerCase()}.</p>
+      {r.funnel.some((s) => s.patients == null) &&
+        <p className="legend"><span className="swatch hatched" aria-hidden="true" /> {`<${r.min_cell}`}: {SUPPRESSED.toLowerCase()}.</p>}
     </section>
   );
 }
@@ -185,6 +192,12 @@ function AccrualTab({r}: {r: CountResult}) {
 
 function BreakdownTab({r, counted, d, onOp}: {r: CountResult; counted: Definition; d: Definition; onOp: (op: Operation) => void}) {
   const chosen = d.breakdown;
+  const defaulted = useRef(false);
+  useEffect(() => {   // opens on a table, not an empty tab (issue 159): once per visit, so clearing every chip sticks
+    if (defaulted.current || chosen.length > 0) return;
+    defaulted.current = true;
+    onOp({op: "set_breakdown", breakdown: [defaultBreakdown(d)]});
+  }, [chosen.length, d, onOp]);
   const toggle = (dim: BreakdownDim) =>
     onOp({op: "set_breakdown", breakdown: chosen.includes(dim) ? chosen.filter((x) => x !== dim) : [...chosen, dim]});
   return (
@@ -341,7 +354,7 @@ export function Answer({definition, answer, options, tab, onTab, onOp, onRetry, 
   const stale = !!answer && answer.d !== definition;
   return (
     <main aria-labelledby="answer-h" aria-busy={busy}>
-      <h2 id="answer-h" tabIndex={-1}>{definition.name.trim() || "Your cohort"}</h2>
+      <h2 id="answer-h" className="sr-only" tabIndex={-1}>{definition.name.trim() || "Your cohort"}</h2>   {/* the header shows the name */}
       {editError && <p role="alert" className="error">{editError}</p>}
       {error && <p role="alert" className="error">{error}{onRetry && <> <button type="button" onClick={onRetry}>Retry</button></>}</p>}
       {isEmptyDefinition(definition)
@@ -355,7 +368,7 @@ export function Answer({definition, answer, options, tab, onTab, onOp, onRetry, 
               {r.patients == null ? "patient count not shown" : `${fmtCount(r.patients)} patients`}
             </p>
             <Cards r={r} d={counted} recent={answer.w ?? null} />
-            <DataFootnote onTab={onTab} />
+            <DataFootnote notes={r.notes} />
             <Loosen r={r} d={counted} stale={stale} onOp={onOp} />
             {!isEmptyDefinition(counted) && <Funnel r={r} d={counted} />}
             <div role="tablist" aria-label="Views" className="tabs" onKeyDown={onKey}>
@@ -369,10 +382,6 @@ export function Answer({definition, answer, options, tab, onTab, onOp, onRetry, 
               {tab === "Accrual" && <AccrualTab r={r} />}
               {tab === "Breakdown" && <BreakdownTab r={r} counted={counted} d={definition} onOp={onOp} />}
               {tab === "Pivot" && <PivotTab d={definition} counted={counted} pivot={pivot} minCell={r.min_cell} onOp={onOp} />}
-              {tab === "Data notes" && <>
-                <ul>{r.notes.map((n, i) => <li key={i}>{n}</li>)}</ul>
-                <p className="hint">Cohort ID (for support): <code>{r.cohort_id}</code></p>
-              </>}
             </div>
           </div>
         );

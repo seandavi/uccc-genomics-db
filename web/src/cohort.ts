@@ -22,6 +22,12 @@ export const BREAKDOWN_DIMS: {value: BreakdownDim; label: string}[] = [
   {value: "has_wts", label: "Whole-transcriptome sequencing"},
 ];
 
+/** The Breakdown tab's first table: the first of these the population doesn't already pin to one value. */
+export function defaultBreakdown(d: Definition): BreakdownDim {
+  for (const dim of ["oncotree", "vendor", "sex", "age_band"] as const) if (d.population[dim].length !== 1) return dim;
+  return "assay_class";
+}
+
 // --- numbers -------------------------------------------------------------------------------------
 
 /** null (a suppressed count) as "<5"; everything else with thousands separators. */

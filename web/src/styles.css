@@ -138,7 +138,9 @@ code { background: var(--surface); padding: .1rem .35rem; border-radius: 4px; }
 @media (max-width: 960px) { .cards { grid-template-columns: 1fr 1fr; } .card.hero { grid-column: 1 / -1; } }   /* after .cards: same specificity, later wins */
 .card.hero .big { font-size: var(--fs-hero); line-height: var(--lh-hero); }
 .footnote { margin: 0 0 var(--s4); }
-.footnote .btn-tertiary { min-height: 0; padding: 0; text-decoration: underline; text-underline-offset: 2px; }
+.footnote p { margin: 0; }
+.footnote summary { cursor: pointer; color: var(--accent); width: fit-content; text-decoration: underline; text-underline-offset: 2px; }
+.footnote ul { margin: var(--s1) 0 0; padding-left: var(--s5); }
 .sub { color: var(--muted); font-size: var(--fs-sm); line-height: var(--lh-sm); }
 .tier { display: inline-block; font-weight: 600; font-size: var(--fs-xs); line-height: var(--lh-xs); padding: 2px var(--s2); border-radius: 999px; }
 .tier-high { color: var(--high); background: var(--high-bg); }

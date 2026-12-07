@@ -375,7 +375,7 @@ function CriterionCard({c, scope, transport, options, onOp}: {
       disabled={c.kind === "any_of" && c.of.length >= MAX_OR}
       title="Match this or another finding (either one counts)" onClick={() => setMode(mode === "or" ? null : "or")}>+ Or another</button>,
     canThen && <button key="then" type="button" className="btn-tertiary" aria-expanded={mode === "then"}
-      title="Also require a finding on a report later than this one" onClick={() => setMode(mode === "then" ? null : "then")}>+ Then, on a later report</button>,
+      title="Also require a finding on a report later than this one" onClick={() => setMode(mode === "then" ? null : "then")}>+ Later report</button>,
   ].filter(Boolean).flatMap((a, i) => (i ? [<span key={`sep${i}`} className="sep" aria-hidden="true">·</span>, a] : [a]));
   return (
     <article className={`criterion mode-${c.mode}`} aria-label={capitalise(criterionLabel(c))}>
