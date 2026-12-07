@@ -32,7 +32,8 @@ export function Start({total, busy, minCell, onExample}: StartProps) {
   return (
     <section className="start" aria-labelledby="start-h">
       <p className="intro">How many of our sequenced patients fit your study? Pick who in the builder, add criteria,
-        then copy a feasibility statement. Counts under {minCell} show as {`<${minCell}`}.</p>
+        then copy a feasibility statement. Counts under {minCell} show as {`<${minCell}`}. Counts here are exact; the
+        public page rounds them to the nearest 10.</p>
       <h3 id="start-h">Start from an example</h3>
       <ul className="examples">
         {EXAMPLES.map((d) => (
@@ -47,7 +48,7 @@ export function Start({total, busy, minCell, onExample}: StartProps) {
       {total
         ? <p className="total">Discover covers <Count n={total.patients} minCell={total.min_cell} /> patients sequenced by Caris and FMI.</p>
         : busy && <p className="total">Counting…</p>}
-      {total && <Sparkline years={total.by_year} minCell={total.min_cell} label="Patients by year of first qualifying report" />}
+      {total && <Sparkline years={total.by_year} minCell={total.min_cell} label="Patients by year of first sample" />}
     </section>
   );
 }

@@ -110,6 +110,19 @@ export function yearSlots(byYear: readonly YearCount[]): {year: number; row: Yea
   return Array.from({length: Math.max(...years) - first + 1}, (_, i) => ({year: first + i, row: at.get(first + i) ?? null}));
 }
 
+/** A pivot's year margins with the years between the first and last filled in as 0 (the API lists only years that
+ *  have patients), so Pivot's year columns run without gaps like Accrual's. A non-year value ("unknown", undated
+ *  samples) stays, after the years. Other axes are returned as they are. */
+export function fillYears<T extends {value: string; patients: number | null}>(axis: string, margins: readonly T[]): (T | {value: string; patients: number})[] {
+  const isYear = (m: T) => /^\d{4}$/.test(m.value);
+  const dated = margins.filter(isYear);
+  if (axis !== "year" || dated.length === 0) return [...margins];
+  const at = new Map(dated.map((m) => [Number(m.value), m]));
+  const first = Math.min(...at.keys());
+  const filled = Array.from({length: Math.max(...at.keys()) - first + 1}, (_, i) => at.get(first + i) ?? {value: String(first + i), patients: 0});
+  return [...filled, ...margins.filter((m) => !isYear(m))];
+}
+
 export const TIERS = [
   {min: 50, name: "High", desc: "≥ 50 patients/yr: observational cohorts, outcomes linkage, biomarker-stratified trials"},
   {min: 10, name: "Moderate", desc: "10–49 patients/yr: multi-year retrospective cohorts; prospective accrual takes 2–4 years"},
@@ -279,7 +292,7 @@ export const biomarkerEntries = (q: string): Option[] =>
 
 // --- pivot axes ----------------------------------------------------------------------------------
 
-const DIM_AXES = [...BREAKDOWN_DIMS, {value: "year", label: "Year of first qualifying report"}];
+const DIM_AXES = [...BREAKDOWN_DIMS, {value: "year", label: "Sample year"}];
 
 // Labels of a criterion's key / sub / val columns in mart.fact; "" = the kind has no such column.
 const AXIS_COLUMNS: Record<string, [string, string, string]> = {

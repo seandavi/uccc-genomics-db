@@ -311,9 +311,9 @@ describe("tabs", () => {
     const html = render(result(), "Accrual");
     expect(html).toContain("vbar hatched");
     expect(html).toContain("partial year");
-    expect(html).toContain("Patients by year of first qualifying report");
+    expect(html).toContain("Patients by year of first qualifying sample");
     expect(html).toContain('class="sr-only"');
-    expect(html).toContain('role="group" aria-label="Patients by year of first qualifying report"');
+    expect(html).toContain('role="group" aria-label="Patients by year of first qualifying sample"');
     expect(html).toContain('<div class="barlabel" aria-hidden="true">');
   });
   test("breakdown: null denominator shows <5 and a dash share", () => {
@@ -335,7 +335,7 @@ describe("tabs", () => {
     const html = render(result(), "Pivot", {}, d, pivot);
     expect(html).toContain('<td class="hatched"><span class="suppressed"');
     expect(html).toContain("<td>0</td>");   // LUAD x 2023
-    expect(html).toContain("<caption>Tumor type (OncoTree) × Year of first qualifying report</caption>");
+    expect(html).toContain("<caption>Tumor type (OncoTree) × Sample year</caption>");
     expect(html).toContain('<th scope="col">Tumor type (OncoTree)</th>');
     expect(html).toContain('<th scope="col">2023</th>');
     expect(html).toContain("0: no patients have that combination. &lt;5: fewer than 5 patients, or hidden so that a small count cannot be worked out by subtraction.");
@@ -360,13 +360,13 @@ describe("tabs", () => {
     };
     const html = renderToStaticMarkup(<Answer definition={edited} answer={{d: countedD, r: result(), p: pivot}}
       options={null} tab="Pivot" onTab={() => {}} onOp={() => {}} />);
-    expect(html).toContain("<caption>c2 · ALK fusion · gene × Year of first qualifying report</caption>");
+    expect(html).toContain("<caption>c2 · ALK fusion · gene × Sample year</caption>");
     expect(html).toContain('<th scope="col">c2 · ALK fusion · gene</th>');
     expect(html).not.toMatch(/<caption>[^<]*EGFR/);
   });
   test("pivot before choosing: purpose line, suggested pairs, Choose… placeholder", () => {
     const html = render(result(), "Pivot");
-    expect(html).toContain("Count patients for every combination of two characteristics, such as tumor type by year of first report.");
+    expect(html).toContain("Count patients for every combination of two characteristics, such as tumor type by sample year.");
     expect(html).toContain("Choose rows and columns, or try:");
     for (const label of ["Tumor type × Year", "Vendor × Year", "Tumor type × Sex"]) expect(html).toContain(`>${label}</button>`);
     expect(html).toContain('<option value="" selected="">Choose…</option>');

@@ -4,6 +4,8 @@ Caller values enter only through the params dict (DuckDB `$name` parameters). Ev
 interpolated into the SQL text comes from code: parameter and CTE names, and column names that
 are validated against `POP_DIMS` / `BREAKDOWN_DIMS` / `PIVOT_DIMS` Literals.
 """
+from datetime import date
+
 from .definition import (AXIS_RE, BREAKDOWN_DIMS, PIVOT_DIMS, POP_DIMS, REPORT_DATA, Definition,
                          DefinitionError)
 from .suppress import MIN_CELL
@@ -228,11 +230,16 @@ def _ctes(d: Definition) -> tuple[str, dict]:
         if values:
             params[f"pop_{dim}"] = values
             where.append(f"list_contains($pop_{dim}, {dim})")
+    # Years after this one (date-shift spillover, up to 182 days) count as this year, as on the public page
+    # (public.py): a "next year" column reads as an error, and folding only coarsens. Not least(): it skips
+    # NULL, which would date an undated report this year.
+    params["this_year"] = date.today().year
+    year = "CASE WHEN year > $this_year THEN $this_year ELSE year END"
     if d.population.years is not None:
         params["pop_year_from"], params["pop_year_to"] = d.population.years
-        where.append("year BETWEEN $pop_year_from AND $pop_year_to")
+        where.append(f"{year} BETWEEN $pop_year_from AND $pop_year_to")
     ctes = [
-        "pop AS (SELECT research_id, vendor, report_id, year, year_complete, oncotree, organ, sex, age_band, "
+        f"pop AS (SELECT research_id, vendor, report_id, {year} AS year, year_complete, oncotree, organ, sex, age_band, "
         f"assay_class, site_type, has_wts, collected_on FROM mart.report WHERE {' AND '.join(where)})",
         "pp AS (SELECT research_id, min(year) AS yr FROM pop GROUP BY research_id)",
     ]

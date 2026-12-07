@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   DATA_ENTRIES, EMPTY, EXAMPLES, KIND_LABELS, MAX_VERSIONS, accrual, accrualPerYear, addToPopulation, barPct, capitalise, cardLabel, comboKey, criterionLabel, dataEntries,
-  exampleLabel, feasibility, fmtCount, fmtPerYear, forScope, isEmptyDefinition, kindLabel, modesFor, newCriterion, optionText, pct, pivotAxes, populationLabel, pushVersion, readShareHash, shareHash, tierFor, yearSlots,
+  exampleLabel, feasibility, fillYears, fmtCount, fmtPerYear, forScope, isEmptyDefinition, kindLabel, modesFor, newCriterion, optionText, pct, pivotAxes, populationLabel, pushVersion, readShareHash, shareHash, tierFor, yearSlots,
   type History,
 } from "./cohort.ts";
 import type { CountResult, Criterion, Definition, Option, Population } from "./types.ts";
@@ -24,6 +24,14 @@ describe("numbers", () => {
     expect(barPct(0, 50, 5)).toBe(0);
     expect(barPct(3, 10000, 5)).toBe(2);
     expect(barPct(null, 0, 5)).toBe(2);   // nothing shown: no scale, a stub rather than a full bar
+  });
+  test("fillYears fills a year axis's gaps with 0 and leaves other axes alone", () => {
+    const m = (value: string, patients: number | null) => ({value, patients});
+    expect(fillYears("year", [m("2021", 6), m("2024", null)])).toEqual([m("2021", 6), m("2022", 0), m("2023", 0), m("2024", null)]);
+    expect(fillYears("sex", [m("female", 6), m("male", 7)])).toEqual([m("female", 6), m("male", 7)]);
+    expect(fillYears("year", [])).toEqual([]);
+    expect(fillYears("year", [m("2021", 6), m("unknown", null), m("2023", 7)])).toEqual([m("2021", 6), m("2022", 0), m("2023", 7), m("unknown", null)]);
+    expect(fillYears("year", [m("unknown", 6)])).toEqual([m("unknown", 6)]);
   });
   test("yearSlots fills the gaps between the first and last year only", () => {
     const y = (year: number) => ({year, patients: 6, complete: true});
