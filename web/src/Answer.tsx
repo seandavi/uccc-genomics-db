@@ -3,6 +3,7 @@ import {
   BREAKDOWN_DIMS, accrual, accrualWindowLabel, barLength, criterionBody, criterionLabel, fillYears, fmtCount, fmtPerYear, isEmptyDefinition, pct, pivotAxes, populationLabel, tierFor, yearSlots,
 } from "./cohort.ts";
 import { Start } from "./Start.tsx";
+import type { Recent } from "./cohort.ts";
 import type { BreakdownDim, CountResult, Definition, Operation, Options, PivotResult } from "./types.ts";
 
 export const TABS = ["Accrual", "Breakdown", "Pivot", "Data notes"] as const;
@@ -30,9 +31,9 @@ export function TierPill({perYear}: {perYear: number}) {
   return <span className={`tier tier-${t.name.split(" ")[0].toLowerCase()}`} title={t.desc}>{t.name}</span>;
 }
 
-function Cards({r, d, completeThrough}: {r: CountResult; d: Definition; completeThrough: number | null}) {
+function Cards({r, d, recent}: {r: CountResult; d: Definition; recent: Recent | null}) {
   const pop = populationLabel(d.population);
-  const a = accrual(r, d.population.years, completeThrough);
+  const a = accrual(r, d.population.years, recent);
   const share = pct(r.patients, r.denominator);
   return (
     <div className="cards">
@@ -48,8 +49,8 @@ function Cards({r, d, completeThrough}: {r: CountResult; d: Definition; complete
         <p className="big">{a == null ? "–" : fmtPerYear(a.perYear)}</p>
         {a && <p className="sub">{accrualWindowLabel(a)}</p>}
         {a && <p className="sub"><TierPill perYear={a.perYear} /></p>}
-        {!a && r.patients != null && (d.population.years || completeThrough != null) &&
-          <p className="sub">Not shown: a year in the window is hidden</p>}
+        {!a && r.patients != null && recent &&
+          <p className="sub">{`Fewer than ${r.min_cell} patients in ${recent.window[0]}–${recent.window[1]}, or hidden`}</p>}
       </div>
       {!isEmptyDefinition(d) && <div className="card">
         <h3>Share of population</h3>
@@ -303,7 +304,7 @@ function PivotTab({d, counted, pivot, minCell, onOp}: {d: Definition; counted: D
 }
 
 /** The last good answer and the definition it was counted for (it can trail the one being edited). */
-export interface Counted { d: Definition; r: CountResult; p: PivotResult | null }
+export interface Counted { d: Definition; r: CountResult; p: PivotResult | null; w?: Recent | null }   // w: the recent-window count
 
 export interface AnswerProps {
   definition: Definition;           // current version: breakdown checkboxes and pivot selects edit it
@@ -343,7 +344,7 @@ export function Answer({definition, answer, options, tab, onTab, onOp, onRetry, 
             <p aria-live="polite" className="sr-only">
               {r.patients == null ? "patient count not shown" : `${fmtCount(r.patients)} patients`}
             </p>
-            <Cards r={r} d={counted} completeThrough={options?.complete_through ?? null} />
+            <Cards r={r} d={counted} recent={answer.w ?? null} />
             <DataFootnote onTab={onTab} />
             <Loosen r={r} d={counted} stale={stale} onOp={onOp} />
             {!isEmptyDefinition(counted) && <Funnel r={r} d={counted} />}

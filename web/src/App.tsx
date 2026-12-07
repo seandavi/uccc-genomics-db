@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Answer, Count, TierPill, type Counted, type Tab } from "./Answer.tsx";
 import { Builder } from "./Builder.tsx";
 import { Compare } from "./Compare.tsx";
-import { EMPTY, HISTORY_KEY, accrual, feasibility, pushVersion, readShareHash, shareHash, type History } from "./cohort.ts";
+import { EMPTY, HISTORY_KEY, accrual, feasibility, recentWindow, windowed, pushVersion, readShareHash, shareHash, type History } from "./cohort.ts";
 import { describeError, type Account, type RequestsApi, type Transport } from "./transport.ts";
 import type { Definition, Me, Operation, Options } from "./types.ts";
 
@@ -70,12 +70,12 @@ function jumpToAnswer() {
 
 /** The patient count, tier and a jump to the answer: shown only at 600px and below (CSS). While a recount runs, or
  *  when the count is for an earlier version (the recount failed), they are dimmed and a word says so. */
-export function SummaryBar({answer, completeThrough = null, busy = false, stale = false}: {
-  answer: Counted | null; completeThrough?: number | null; busy?: boolean; stale?: boolean;
+export function SummaryBar({answer, busy = false, stale = false}: {
+  answer: Counted | null; busy?: boolean; stale?: boolean;
 }) {
   if (!answer) return null;
   const {d, r} = answer;
-  const perYear = accrual(r, d.population.years, completeThrough)?.perYear ?? null;
+  const perYear = accrual(r, d.population.years, answer.w)?.perYear ?? null;
   const view = (e: React.MouseEvent) => {
     e.preventDefault();   // a #answer-h fragment would replace the share hash in the address bar
     jumpToAnswer();
@@ -134,7 +134,9 @@ export function App({transport, account, requests}: {transport: Transport; accou
   const [me, setMe] = useState<Me | null>(null);
   const [hist, setHistState] = useState<History>(loadHistory);
   const histRef = useRef(hist);
-  const [options, setOptions] = useState<Options | null>(null);
+  const [options, setOptionsState] = useState<Options | null>(null);
+  const optionsRef = useRef(options);
+  const setOptions = useCallback((o: Options) => { optionsRef.current = o; setOptionsState(o); }, []);
   const [answer, setAnswer] = useState<Counted | null>(null);
   const answerRef = useRef(answer);
   const [tab, setTab] = useState<Tab>("Accrual");
@@ -185,7 +187,10 @@ export function App({transport, account, requests}: {transport: Transport; accou
       if (mine !== seq.current) return;
       const p = tabRef.current === "Pivot" && d.pivot ? (same && last.p) || await transport.pivot(d) : null;
       if (mine !== seq.current) return;
-      setAnswerBoth({d, r, p});
+      const rw = d.population.years ? null : recentWindow(optionsRef.current?.complete_through);
+      const w = same && last.w ? last.w : rw ? {window: rw, patients: (await transport.count(windowed(d, rw))).patients} : null;
+      if (mine !== seq.current) return;
+      setAnswerBoth({d, r, p, w});
       setAnswerError(null);
     } catch (e) {
       if (mine === seq.current) setAnswerError(describeError(e));
@@ -288,7 +293,7 @@ export function App({transport, account, requests}: {transport: Transport; accou
   };
 
   const stale = !!answer && answer.d !== current;
-  const statement = answer && !stale ? feasibility(answer.d, answer.r, answer.d.population.years ?? options?.years ?? null, options?.complete_through ?? null) : "";
+  const statement = answer && !stale ? feasibility(answer.d, answer.r, answer.d.population.years ?? options?.years ?? null, answer.w ?? null) : "";
   useEffect(() => setStatementCopied(false), [statement]);
   const togglePanel = (p: "compare" | "feasibility") => { setPanel(panel === p ? null : p); setStatementCopied(false); setMenuOpen(false); };
   const single = hist.versions.length < 2;
@@ -366,7 +371,7 @@ export function App({transport, account, requests}: {transport: Transport; accou
           onOp={(op) => edit(op, "answer")} onRetry={refresh} busy={busy} error={answerError} onExample={applyExample}
           editError={editError?.at === "answer" ? editError.message : null} />
       </div>
-      <SummaryBar answer={answer} completeThrough={options?.complete_through ?? null} busy={busy} stale={stale} />
+      <SummaryBar answer={answer} busy={busy} stale={stale} />
     </div>
   );
 }
