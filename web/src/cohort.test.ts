@@ -30,6 +30,8 @@ describe("numbers", () => {
     expect(fillYears("year", [m("2021", 6), m("2024", null)])).toEqual([m("2021", 6), m("2022", 0), m("2023", 0), m("2024", null)]);
     expect(fillYears("sex", [m("female", 6), m("male", 7)])).toEqual([m("female", 6), m("male", 7)]);
     expect(fillYears("year", [])).toEqual([]);
+    expect(fillYears("year", [m("2021", 6), m("unknown", null), m("2023", 7)])).toEqual([m("2021", 6), m("2022", 0), m("2023", 7), m("unknown", null)]);
+    expect(fillYears("year", [m("unknown", 6)])).toEqual([m("unknown", 6)]);
   });
   test("yearSlots fills the gaps between the first and last year only", () => {
     const y = (year: number) => ({year, patients: 6, complete: true});

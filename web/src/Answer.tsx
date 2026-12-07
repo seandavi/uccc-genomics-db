@@ -251,7 +251,7 @@ function PivotTab({d, counted, pivot, minCell, onOp}: {d: Definition; counted: D
   const rowTotals = pivot ? fillYears(pivot.rows, pivot.row_totals) : [];
   return (
     <div>
-      <p className="hint">Count patients for every combination of two characteristics, such as tumor type by year of first sample.</p>
+      <p className="hint">Count patients for every combination of two characteristics, such as tumor type by sample year.</p>
       <div className="pivot-controls">
         {select("Rows", rows, (v) => choose(v, cols), rowsRef)}
         {select("Columns", cols, (v) => choose(rows, v))}

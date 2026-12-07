@@ -868,6 +868,25 @@ def test_years_after_this_one_fold_into_it(tmp_path, monkeypatch):
     assert vocabulary().years == (this - 1, this)
 
 
+def test_a_small_folded_year_stays_suppressed(tmp_path, monkeypatch):
+    """2 this-year + 2 spillover patients fold to 4: hidden, and the year beside it too (it would give 4 by
+    subtraction from the total)."""
+    this = date.today().year
+    m = Mart()
+    for i in range(2):
+        m.report(f"a{i}", f"a{i}r", "BRCA", "Breast", "caris", this, complete=False)
+        m.report(f"b{i}", f"b{i}r", "BRCA", "Breast", "caris", this + 1, complete=False)
+    for i in range(8):
+        m.report(f"c{i}", f"c{i}r", "BRCA", "Breast", "caris", this - 1)
+    m.fact("c0r", "ihc", "ER", "sp1", "positive")
+    path = str(tmp_path / "spill-small.duckdb")
+    write_mart(path, m)
+    use_mart(path, m, monkeypatch)
+    r = count(defn())
+    assert r.patients == 12
+    assert [(y.year, y.patients) for y in r.by_year] == [(this - 1, None), (this, None)]
+
+
 # --- real file ---------------------------------------------------------------------------------------
 
 @pytest.mark.skipif(not os.path.exists(DEID_DB), reason="no real de-id file")
