@@ -112,7 +112,7 @@ describe("cards", () => {
   });
   test("an empty definition shows the guided start; a non-empty one shows the answer", () => {
     const html = render(result(), "Accrual", {}, EMPTY);
-    for (const text of ["Start from an example", 'class="examples"', "Discover covers 8", 'class="spark"']) expect(html).toContain(text);
+    for (const text of ["Start from an example", 'class="examples"', "Discover covers 8", 'class="accrual"']) expect(html).toContain(text);
     expect(html.match(/Use example: /g)?.length).toBe(4);
     for (const text of ["Share of population", "funnel-h", 'class="card hero"', 'role="tablist"', DATA_FOOTNOTE]) {
       expect(html).not.toContain(text);
@@ -142,18 +142,13 @@ describe("guided start", () => {
     expect(html).toContain("Counting…");
     expect(html).not.toContain("Discover covers");
   });
-  test("the sparkline draws a suppressed year hatched at the min_cell height, and a partial year", () => {
-    const bars = render(result(), "Accrual", {}, EMPTY).match(/<span class="vbar[^"]*" style="[^"]*"><\/span>/g) ?? [];
-    expect(bars.length).toBe(3);
-    expect(bars[0]).toContain("height:100%");
-    expect(bars[1]).toContain("vbar hatched");
-    expect(bars[1]).toContain(`height:${(5 / 6) * 100}%`);
-    expect(bars[2]).toContain("vbar partial");
-    expect(bars[2]).toContain("height:50%");
+  test("the start page's chart is the Accrual chart: values, a hidden-year marker, a partial year", () => {
     const html = render(result(), "Accrual", {}, EMPTY);
-    expect(html).toContain("2023–2025");
-    const inner = html.slice(html.indexOf('class="spark-bars"'), html.indexOf("</figure>"));
-    expect(inner.slice(0, inner.indexOf("<figcaption")).replace(/<[^>]*>/g, "")).not.toMatch(/\d/);
+    expect(html).toContain("<figcaption>Patients by year of first sample</figcaption>");
+    expect(html).toContain('class="vbar hatched" style="height:min(6px,');
+    expect(html).toContain('class="col partial"');
+    expect(html).toContain("<span>6</span>");   // the 2023 value is labelled
+    expect(html).toContain("* partial year");
   });
   test("no example card shows a number", () => {
     const cards = render(result(), "Accrual", {}, EMPTY).match(/<li class="card example">.*?<\/li>/g) ?? [];

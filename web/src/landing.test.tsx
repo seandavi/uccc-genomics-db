@@ -33,7 +33,7 @@ describe("Landing", () => {
     expect(html).toContain("Caris Life Sciences, Foundation Medicine, other");
     expect(html).toContain("2016–2018");
     expect(html).toContain("rounded to the nearest 10");
-    expect(html).toContain("Patients by year of first sample, 2016–2018");
+    expect(html).toContain("<figcaption>Patients by year of first sample</figcaption>");
   });
   test("a single year and no year", () => {
     expect(render({...SUMMARY, first_year: 2020, last_year: 2020})).toContain("<dd>2020</dd>");
@@ -46,15 +46,16 @@ describe("Landing", () => {
     expect(html).toContain("Researchers without a CU Anschutz account can ask the UCCC genomics team for access.");
     expect(html).not.toContain("To get access");
   });
-  test("the hint explains partial and hatched bars", () => {
+  test("the chart's legend explains partial and hatched bars; the hint the rest", () => {
     const html = render(SUMMARY);
-    expect(html).toContain("A lighter bar is a year not yet complete; a hatched bar is fewer than 5.");
+    expect(html).toContain("* partial year");
+    expect(html).toContain("&lt;5: fewer than 5 patients.");
     expect(html).toContain("Years are approximate");
   });
   test("the sr-only table marks partial years", () => {
     const html = render(SUMMARY);
-    expect(html).toContain("<td>2018 (partial year)</td>");
-    expect(html).toContain("<td>2016</td>");
+    expect(html).toContain('<th scope="row">2018</th>');
+    expect(html).toMatch(/<th scope="row">2018<\/th><td>[^<]*(<span[^>]*>[^<]*<\/span>)?[^<]*<\/td><td>partial year<\/td>/);
   });
   test("year label and vendors cell", () => {
     const html = render(SUMMARY);

@@ -1,5 +1,4 @@
-import { Count } from "./Answer.tsx";
-import { Sparkline } from "./Start.tsx";
+import { Count, YearChart } from "./Answer.tsx";
 import type { PublicSummary } from "./types.ts";
 
 const VENDORS: Record<string, string> = {caris: "Caris Life Sciences", fmi: "Foundation Medicine"};
@@ -36,22 +35,9 @@ export function Landing({summary, error}: {summary: PublicSummary | null; error:
                 <div><dt>First-sample years</dt><dd>{s.first_year === s.last_year ? s.first_year : `${s.first_year}–${s.last_year}`}</dd></div>
               )}
             </dl>
-            <Sparkline years={s.by_year} minCell={s.min_cell} label="Patients by year of first sample" />
-            <table className="sr-only">
-              <caption>Patients by year of first sample</caption>
-              <thead><tr><th>Year</th><th>Patients</th></tr></thead>
-              <tbody>
-                {s.by_year.map((y) => (
-                  <tr key={y.year}>
-                    <td>{y.year}{!y.complete && " (partial year)"}</td>
-                    <td><Count n={y.patients} minCell={s.min_cell} title={`${few} patients`} /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+            <YearChart years={s.by_year} minCell={s.min_cell} caption="Patients by year of first sample" suppressed={`${few} patients`} />
             <p className="hint">Counts are rounded to the nearest {s.round_to}; fewer than {s.min_cell} shows as
-              &lt;{s.min_cell}. A lighter bar is a year not yet complete; a hatched bar is fewer
-              than {s.min_cell}. A patient sequenced by both vendors counts once. Years are approximate: dates
+              &lt;{s.min_cell}. A patient sequenced by both vendors counts once. Years are approximate: dates
               are shifted per patient for de-identification.</p>
           </>
         )}
