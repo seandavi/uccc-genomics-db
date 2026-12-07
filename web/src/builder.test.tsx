@@ -38,10 +38,10 @@ describe("criterion cards", () => {
     expect(options(html, "c1")).toEqual(["include", "exclude", "tested_negative"]);
     expect(options(html, "c2")).toEqual(["include", "exclude"]);
   });
-  test("+ Later report is offered for a finding, not for an exclusion or a sequence", () => {
-    expect(render({...EMPTY, criteria: [alt]})).toContain(">+ Later report</button>");
-    expect(render({...EMPTY, criteria: [{...alt, mode: "exclude"} as Criterion]})).not.toContain(">+ Later report</button>");
-    expect(render({...EMPTY, criteria: [sequence]})).not.toContain(">+ Later report</button>");
+  test("+ Then, on a later report is offered for a finding, not for an exclusion or a sequence", () => {
+    expect(render({...EMPTY, criteria: [alt]})).toContain(">+ Then, on a later report</button>");
+    expect(render({...EMPTY, criteria: [{...alt, mode: "exclude"} as Criterion]})).not.toContain(">+ Then, on a later report</button>");
+    expect(render({...EMPTY, criteria: [sequence]})).not.toContain(">+ Then, on a later report</button>");
   });
   test("the same-report toggle shows with two criteria, below the cards, or when on", () => {
     expect(render(EMPTY)).not.toContain("same report");
@@ -81,14 +81,14 @@ describe("criterion cards", () => {
     expect(open).not.toContain("aria-describedby");
     expect(render({...EMPTY, scope: "report"})).not.toMatch(/<input type="checkbox" disabled=""/);
   });
-  test("no + Later report at report scope", () => {
-    expect(render({...EMPTY, scope: "report", criteria: [alt]})).not.toContain(">+ Later report</button>");
+  test("no later-report adder at report scope", () => {
+    expect(render({...EMPTY, scope: "report", criteria: [alt]})).not.toContain(">+ Then, on a later report</button>");
   });
   test("a per-patient data criterion has no Edit; no + Or another for data", () => {
     const html = render({...EMPTY, criteria: [data]});
     expect(html).not.toContain(">Edit</button>");
     expect(html).not.toContain(">+ Or another</button>");
-    expect(html).not.toContain(">+ Later report</button>");
+    expect(html).not.toContain(">+ Then, on a later report</button>");
   });
   test("the header holds the mode, a separator, the label and Remove, in that order", () => {
     const html = render({...EMPTY, criteria: [alt]});
@@ -112,12 +112,14 @@ describe("criterion cards", () => {
     for (const i of inputs) expect(i).toMatch(/placeholder="[^"]+"/);
     expect(html).toContain('placeholder="Search genes, biomarkers, IHC, specimens… e.g. KRAS, TMB, PD-L1"');
   });
-  test("adders are dashed chips and the years row reads Years Any – Any", () => {
+  test("adders are dashed chips and the years row reads Sample years Any – Any", () => {
     const html = render(EMPTY);
     expect(html.match(/<button[^>]*class="adder"/g)?.length).toBe(6);
     expect(html).toContain(">+ Tumor type</button>");
     expect(html).toContain(">+ Assay</button>");
-    expect(html).toContain(">Years</span>");
+    expect(html).toContain(">Sample years</span>");
+    expect(html).toContain("(any of the values picked)");
+    expect(render({...EMPTY, criteria: [alt]})).toMatch(/class="mode"[^>]*title="Include: patients with this finding/);
     expect(html.match(/<option value=""[^>]*>Any<\/option>/g)?.length).toBe(2);
     for (const gone of ["All years", ">From", ">To"]) expect(html).not.toContain(gone);
   });

@@ -73,6 +73,8 @@ export function Typeahead({label, placeholder, search, onPick, minChars = 1}: Ty
 // --- small controls --------------------------------------------------------------------------------
 
 /** The values the vocabulary holds for one field (and parent), most common first; [] until loaded. */
+const MODE_HELP = "Include: patients with this finding. Exclude: patients without it. Tested negative: tested for it and not found.";
+
 function useValues(transport: Transport, field: string, parent?: string): {values: string[]; error: string | null} {
   const [values, setValues] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
@@ -162,7 +164,7 @@ function PopulationAdders({transport, p, options, onOp}: {transport: Transport; 
             onPick={(e) => { const next = addToPopulation(p, e); if (next && next !== p) set(next); setOpen(null); }} />
         : <PopulationChecks transport={transport} dim={open} p={p} set={set} />)}
       <div className="years" role="group" aria-labelledby={`${yid}-years`}>
-        <span id={`${yid}-years`}>Years</span>
+        <span id={`${yid}-years`} title="Years of the samples counted (collection dates, shifted for de-identification)">Sample years</span>
         <select aria-label="From year" value={p.years?.[0] ?? ""} onChange={(e) => setYears(e.target.value, String(p.years?.[1] ?? years.at(-1) ?? ""))}>
           <option value="">Any</option>
           {years.map((y) => <option key={y} value={y}>{y}</option>)}
@@ -373,12 +375,12 @@ function CriterionCard({c, scope, transport, options, onOp}: {
       disabled={c.kind === "any_of" && c.of.length >= MAX_OR}
       title="Match this or another finding (either one counts)" onClick={() => setMode(mode === "or" ? null : "or")}>+ Or another</button>,
     canThen && <button key="then" type="button" className="btn-tertiary" aria-expanded={mode === "then"}
-      title="Also require a finding on a report later than this one" onClick={() => setMode(mode === "then" ? null : "then")}>+ Later report</button>,
+      title="Also require a finding on a report later than this one" onClick={() => setMode(mode === "then" ? null : "then")}>+ Then, on a later report</button>,
   ].filter(Boolean).flatMap((a, i) => (i ? [<span key={`sep${i}`} className="sep" aria-hidden="true">·</span>, a] : [a]));
   return (
     <article className={`criterion mode-${c.mode}`} aria-label={capitalise(criterionLabel(c))}>
       <header>
-        <select className="mode" aria-label={`Mode of ${id}`} value={c.mode}
+        <select className="mode" aria-label={`Mode of ${id}`} value={c.mode} title={MODE_HELP}
           onChange={(e) => onOp({op: "set_mode", id, mode: e.target.value as Mode})}>
           {modesFor(c).map((m) => <option key={m} value={m}>{MODE_LABELS[m]}</option>)}
         </select>
@@ -451,7 +453,7 @@ export function Builder({definition: d, transport, options, onOp}: {
   return (
     <div className="builder">
       <section aria-labelledby="pop-h">
-        <h2 id="pop-h">Population</h2>
+        <h2 id="pop-h">Population <small>(any of the values picked)</small></h2>
         <PopulationChips p={d.population} onOp={onOp} />
         <PopulationAdders transport={transport} p={d.population} options={options} onOp={onOp} />
       </section>
