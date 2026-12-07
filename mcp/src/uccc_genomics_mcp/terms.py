@@ -93,9 +93,10 @@ def page(sign_out: bool) -> HTMLResponse:
     Cache-Control: no-store). Accept POSTs JSON to ACCEPT_PATH and reloads, so the address and its #fragment
     stay. Sign out (authentik only) POSTs /auth/logout and goes to the returned url, as Discover does."""
     body = (authen._HEAD + authen.GA + "<h2>Portal terms</h2>"
-            f"<p>{html.escape(TERMS_TEXT)}</p><p>Version {html.escape(TERMS_VERSION)}</p>"
-            '<p>You need to accept these terms to use the portal.</p><p><button type="button" id="accept">I accept these terms</button>'
-            + (' <button type="button" id="sign-out">Sign out</button>' if sign_out else "")
+            '<p>You need to accept these terms to use the portal.</p>'
+            f"<blockquote><p>{html.escape(TERMS_TEXT)}</p></blockquote><p class=\"hint\">Version {html.escape(TERMS_VERSION)}</p>"
+            '<p><button type="button" class="btn-primary" id="accept">I accept these terms</button>'
+            + (' <button type="button" class="btn-tertiary" id="sign-out">Sign out</button>' if sign_out else "")
             + '</p><p id="error" role="alert"></p>'
             + _SCRIPT % json.dumps(TERMS_VERSION))
     return HTMLResponse(body, status_code=403, headers={"Cache-Control": "no-store"})

@@ -311,11 +311,30 @@ def _authentik(request: Request) -> User:
     return User(s["sub"], s["email"], s.get("broker") is True)
 
 
+# The server's own pages (sign-in, refusals, terms) in the landing page's look: same tokens as web/src/styles.css
+# (light, then dark), the .landing column and its buttons. Inline, so the pages need nothing else to load.
+_STYLE = ('<style>'
+          ':root{color-scheme:light dark;--bg:#fff;--surface:#f6f8fa;--fg:#1f2328;--muted:#59636e;--line:#d1d9e0;'
+          '--accent:#0969da;--accent-fg:#fff;--danger:#d1242f;'
+          'font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:24px}'
+          '@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--surface:#161b22;--fg:#e6edf3;--muted:#9198a1;'
+          '--line:#3d444d;--accent:#4493f8;--accent-fg:#0d1117;--danger:#f85149}}'
+          'body{margin:0;background:var(--bg);color:var(--fg)}'
+          'main{max-width:48rem;margin-inline:auto;padding:32px 16px}'
+          'h1{font-size:28px;line-height:32px;margin:0 0 16px}h2{font-size:18px;line-height:26px;margin:24px 0 8px}'
+          'blockquote{border-left:4px solid var(--accent);margin:0 0 12px;padding:8px 12px;background:var(--surface)}'
+          '.hint{color:var(--muted);font-size:13px}'
+          'button,a.btn{font:inherit;border-radius:6px;padding:8px 16px;border:1px solid var(--line);'
+          'background:var(--surface);color:var(--fg);cursor:pointer;text-decoration:none;display:inline-block}'
+          '.btn-primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent);font-weight:600}'
+          '.btn-tertiary{background:transparent;border-color:transparent;color:var(--accent)}'
+          '[role=alert]{color:var(--danger)}'
+          '</style>')
 _HEAD = ('<!doctype html><html lang="en"><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width, initial-scale=1">'
-         '<title>UCCC genomics</title><h1>UCCC genomics</h1>')
+         '<title>UCCC genomics</title>' + _STYLE + '<main><h1>UCCC genomics</h1>')
 GA = '<script src="/assets/ga.js"></script>'   # web/public/assets/ga.js; not on the instant-redirect page
-_PAGE = _HEAD + GA + '<p>{}</p><p><a href="/auth/login">Sign in</a></p>'
+_PAGE = _HEAD + GA + '<p>%s</p><p><a class="btn btn-primary" href="/auth/login">Sign in</a></p>'   # %, not format(): the CSS has braces
 
 
 def _access_help() -> str:
@@ -333,7 +352,7 @@ def signin_page() -> Response:
 
 
 def _refuse(status: int, message: str) -> Response:
-    r = HTMLResponse(_PAGE.format(message), status_code=status)
+    r = HTMLResponse(_PAGE % message, status_code=status)
     r.delete_cookie(LOGIN_COOKIE, path="/auth")
     return r
 
@@ -343,7 +362,7 @@ def login(request: Request) -> Response:
     try:
         oidc = _oidc()
     except (OSError, ValueError, RuntimeError, KeyError):
-        return HTMLResponse(_PAGE.format(UNREACHABLE), status_code=502)
+        return HTMLResponse(_PAGE % UNREACHABLE, status_code=502)
     state, nonce, verifier = (secrets.token_urlsafe(n) for n in (32, 32, 48))
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b"=").decode()
     r = RedirectResponse(oidc["authorization_endpoint"] + "?" + urllib.parse.urlencode({

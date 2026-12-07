@@ -6,6 +6,7 @@ real DATABASE_URL.
 """
 import asyncio
 import html
+import re
 import uuid
 
 import pytest
@@ -102,6 +103,9 @@ def test_unaccepted_user_is_refused_everywhere(gate):
         assert r.status_code == 403 and r.headers["content-type"].startswith("text/html"), path
         assert html.escape(terms.TERMS_TEXT) in r.text and terms.TERMS_VERSION in r.text and 'id="accept"' in r.text
         assert r.headers["cache-control"] == "no-store"
+        # styled like the landing page (issue 158), inline: the only external resource stays /assets/ga.js
+        assert "<style>" in r.text and 'class="btn-primary" id="accept"' in r.text
+        assert re.findall(r'(?:src|href)="([^"]+)"', r.text) == ["/assets/ga.js"]
     assert gate.get("/mcp", headers=HDR).json() == {"detail": terms.TERMS_REQUIRED}
     r = gate.post("/api/requests", json={"cohort": "00000000-0000-0000-0000-000000000000", "seq": 1}, headers=HDR)
     assert r.status_code == 403 and r.json() == {"detail": terms.TERMS_REQUIRED}
