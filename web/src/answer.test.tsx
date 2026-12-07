@@ -237,7 +237,8 @@ describe("loosen", () => {
 describe("accrual chart", () => {
   const yr = (year: number, patients: number | null, complete = true) => ({year, patients, complete});
   const colOf = (html: string, year: string) => html.split('<div class="col').find((c) => c.includes(`<span>${year}`)) ?? "";
-  const heights = (html: string) => [...html.matchAll(/height:([\d.]+)%/g)].map((m) => Number(m[1]));
+  // a suppressed bar is min(6px, p%): its p is the cap the marker never exceeds
+  const heights = (html: string) => [...html.matchAll(/height:(?:min\(6px, )?([\d.]+)%/g)].map((m) => Number(m[1]));
   const years = (from: number, n: number) => Array.from({length: n}, (_, i) => yr(from + i, 6));
 
   test("a null year is a hatched bar labelled <5, never 0 or blank", () => {
@@ -280,14 +281,16 @@ describe("accrual chart", () => {
     const [shown, hidden] = heights(render(result({by_year: [yr(2020, 5), yr(2021, null), yr(2022, 400)]})));
     expect(hidden).toBeLessThanOrEqual(shown);
   });
-  test("a suppressed funnel bar is drawn as min_cell would be", () => {
+  test("a suppressed bar is a short marker, capped by the length min_cell would have", () => {
     const html = render(result({funnel: [{criterion: null, patients: 50}, {criterion: "c1", patients: 5}, {criterion: "c2", patients: null}]}));
-    expect(html).toContain('class="bar hatched" style="width:10%"');
+    expect(html).toContain('class="bar hatched" style="width:min(6px, 10%)"');
     expect(html).toContain('class="bar" style="width:10%"');
+    const years = render(result({by_year: [yr(2020, 10), yr(2021, null)]}));
+    expect(years).toContain('class="vbar hatched" style="height:min(6px, 50%)"');   // not half the chart
   });
   test("a funnel with every step suppressed draws stubs, not full bars", () => {
     const html = render(result({funnel: [{criterion: null, patients: null}, {criterion: "c1", patients: null}]}));
-    expect(html).toContain('class="bar hatched" style="width:2%"');
+    expect(html).toContain('class="bar hatched" style="width:min(6px, 2%)"');
     expect(html).not.toContain("width:100%");
   });
   test("every year hidden is one hatched strip", () => {

@@ -101,6 +101,12 @@ export function barPct(n: number | null, max: number, minCell: number): number {
   return Math.min(100, Math.max(2, ((n ?? minCell) / max) * 100));
 }
 
+/** A bar's CSS length. A suppressed count is a short marker (issue 155): at most SUPPRESSED_MARK, and never
+ *  longer than barPct's minCell bar, so a run of hidden years doesn't look like the bulk of a small cohort. */
+export const SUPPRESSED_MARK = "6px";
+export const barLength = (n: number | null, max: number, minCell: number): string =>
+  n == null ? `min(${SUPPRESSED_MARK}, ${barPct(n, max, minCell)}%)` : `${barPct(n, max, minCell)}%`;
+
 /** Every year from the first listed to the last: `row` is null for a year the API did not list (no patients). */
 export function yearSlots(byYear: readonly YearCount[]): {year: number; row: YearCount | null}[] {
   if (byYear.length === 0) return [];

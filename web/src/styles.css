@@ -177,7 +177,8 @@ code { background: var(--surface); padding: .1rem .35rem; border-radius: 4px; }
 .accrual .col { display: grid; grid-template-rows: minmax(0, 1fr) calc(2 * var(--lh-xs)); min-width: 0; }
 .accrual .barbox { display: flex; align-items: flex-end; min-height: 0; }
 .vbar { width: 100%; background: var(--bar); border-radius: 2px 2px 0 0; }
-.col.partial .vbar:not(.hatched) { background: var(--bar-partial); }
+/* the partial (current) year: the full bar colour, so it reads as data, with a dashed edge and the label's * */
+.col.partial .vbar:not(.hatched) { border: 2px dashed var(--accent); border-bottom: 0; }
 .barlabel { font-variant-numeric: tabular-nums; display: flex; flex-direction: column; align-items: center; white-space: nowrap; font-size: var(--fs-xs); line-height: var(--lh-xs); }
 /* phones: columns too narrow for every label, so label alternate columns (the last year always keeps its label); the sr-only table has every value */
 @media (max-width: 600px) { .accrual .dense .col:nth-last-child(even) .barlabel > span { visibility: hidden; } }
