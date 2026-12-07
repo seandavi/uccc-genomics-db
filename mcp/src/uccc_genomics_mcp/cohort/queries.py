@@ -26,10 +26,11 @@ def vocabulary() -> Vocabulary:
         try:
             entries = [VocabEntry(field=f, parent=p, value=v, patients=floor(n))
                        for f, p, v, n in con.execute(VOCAB_SQL).fetchall()]
-            years = con.execute("SELECT min(year), max(year) FROM mart.report").fetchone()
+            years = con.execute("SELECT min(year), max(year), max(year) FILTER (WHERE year_complete) FROM mart.report").fetchone()
         finally:
             con.close()
-        _vocab["v"] = Vocabulary(entries=entries, years=tuple(years) if years and years[0] is not None else None)
+        _vocab["v"] = Vocabulary(entries=entries, years=(years[0], years[1]) if years and years[0] is not None else None,
+                                 complete_through=years[2] if years else None)
         _vocab["mtime"] = mtime
     return _vocab["v"]
 

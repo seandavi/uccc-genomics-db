@@ -51,6 +51,7 @@ class VocabEntry(BaseModel):
 class Vocabulary(BaseModel):
     entries: list[VocabEntry]
     years: tuple[int, int] | None          # min/max mart.report.year; None on an empty mart
+    complete_through: int | None = None    # the last complete year (mart.report.year_complete); anchors accrual
     cut_points: dict[str, list[float]] = CUT_POINTS
     min_cell: int = MIN_CELL
 

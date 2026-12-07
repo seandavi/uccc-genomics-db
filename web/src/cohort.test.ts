@@ -63,12 +63,14 @@ describe("numbers", () => {
   test("accrual: the last three complete years unless a window is set; none from a hidden year", () => {
     const y = (year: number, patients: number | null, complete = true) => ({year, patients, complete});
     const r = (by_year: ReturnType<typeof y>[], patients: number | null = 100) => ({patients, by_year});
-    expect(accrual(r([y(2015, 40), y(2022, 9), y(2024, 30), y(2025, 21, false)]), null)).toEqual({perYear: 13, window: [2022, 2024], recent: true});
-    expect(accrual(r([y(2015, 40), y(2024, 30)]), [2015, 2024])).toEqual({perYear: 10, window: [2015, 2024], recent: false});
-    expect(accrual(r([y(2023, null), y(2024, 30)]), null)).toBeNull();
-    expect(accrual(r([y(2024, 30)], null), null)).toBeNull();
-    expect(accrual(r([y(2025, 30, false)]), null)).toBeNull();
-    expect(accrual(r([y(2020, null), y(2024, 30)]), null)?.perYear).toBe(10);   // a hidden year outside the window is fine
+    expect(accrual(r([y(2015, 40), y(2022, 9), y(2024, 30), y(2025, 21, false)]), null, 2024)).toEqual({perYear: 13, window: [2022, 2024], recent: true});
+    expect(accrual(r([y(2015, 40), y(2024, 30)]), [2015, 2024], 2024)).toEqual({perYear: 10, window: [2015, 2024], recent: false});
+    expect(accrual(r([y(2023, null), y(2024, 30)]), null, 2024)).toBeNull();
+    expect(accrual(r([y(2024, 30)], null), null, 2024)).toBeNull();
+    expect(accrual(r([y(2024, 30)]), null, null)).toBeNull();   // no complete year in the data: no window
+    expect(accrual(r([y(2020, null), y(2024, 30)]), null, 2024)?.perYear).toBe(10);   // a hidden year outside the window is fine
+    // the window ends at the data's last complete year, not the cohort's: no patients in 2025 counts as 0
+    expect(accrual(r([y(2022, 9), y(2023, 9), y(2024, 9)]), null, 2025)).toEqual({perYear: 6, window: [2023, 2025], recent: true});
   });
   test("accrualPerYear and tierFor", () => {
     expect(accrualPerYear(null, [2023, 2026])).toBeNull();
@@ -161,26 +163,26 @@ describe("feasibility", () => {
     text.replace(/ Counts are distinct.*$/, "").replace(r.notes.join(" "), "").match(/\d+(?:,\d{3})*(?:\.\d+)?/g) ?? [];
 
   test("says what the result says", () => {
-    const text = feasibility(d, result(), [2020, 2024]);
+    const text = feasibility(d, result(), [2020, 2024], 2023);
     expect(text.startsWith("Between 2020 and 2024, the UCCC sequenced 1,200 patients in NSCLC, of whom 48 met: KRAS mutation; TMB ≥ 10 (about 12.0 a year over 2021–2023, the last 3 complete years).")).toBe(true);
     expect(text).toContain("Stage and treatment are not in the data.");
   });
   test("every number is from the result, the years or the definition", () => {
     const r = result();
     // 1,200 and 48 are in the result, 2020 and 2024 the span, 10 the TMB cut point, 12.0 = 36 / 3 over 2021–2023 (by_year).
-    expect(numbers(feasibility(d, r, [2020, 2024]), r)).toEqual(["2020", "2024", "1,200", "48", "10", "12.0", "2021", "2023", "3"]);
+    expect(numbers(feasibility(d, r, [2020, 2024], 2023), r)).toEqual(["2020", "2024", "1,200", "48", "10", "12.0", "2021", "2023", "3"]);
   });
   test("an explicit year window: accrual is the patients over its years", () => {
     const w = {...d, population: {...d.population, years: [2020, 2024] as [number, number]}};
-    expect(feasibility(w, result(), [2020, 2024])).toContain("TMB ≥ 10 (about 9.6 a year).");   // 48 / 5
+    expect(feasibility(w, result(), [2020, 2024], 2023)).toContain("TMB ≥ 10 (about 9.6 a year).");   // 48 / 5
   });
   test("a suppressed year in the recent window gives no rate", () => {
     const r = result({by_year: [{year: 2022, patients: 12, complete: true}, {year: 2023, patients: null, complete: true}]});
-    expect(feasibility(d, r, null)).not.toContain("a year");
+    expect(feasibility(d, r, null, 2023)).not.toContain("a year");
   });
   test("a suppressed count claims no size and has no number", () => {
     const r = result({patients: null, denominator: null});
-    const text = feasibility({...d, criteria: [alt({class: ["mutation"]})]}, r, null);
+    const text = feasibility({...d, criteria: [alt({class: ["mutation"]})]}, r, null, 2023);
     expect(text.startsWith("To date, the UCCC sequenced a suppressed number of patients in NSCLC, of whom a suppressed number met: KRAS mutation.")).toBe(true);
     expect(text).not.toContain("fewer than");
     expect(text).toContain("counts under 5, and counts that would let one be worked out by subtraction, are not shown.");
@@ -188,17 +190,17 @@ describe("feasibility", () => {
   });
   test("a year window says the last years are partial; no window does not", () => {
     const sentence = "Collection dates are shifted for de-identification, so the last years are partial.";
-    const text = feasibility(d, result(), [2020, 2024]);
+    const text = feasibility(d, result(), [2020, 2024], 2023);
     expect(text).toContain(sentence);
     expect(text.indexOf(sentence)).toBeLessThan(text.indexOf(" Counts are distinct"));
-    expect(feasibility(d, result(), null)).not.toContain(sentence);
+    expect(feasibility(d, result(), null, 2023)).not.toContain(sentence);
   });
   test("no criteria: no 'of whom' clause; report scope is stated", () => {
     const r = result();
-    const text = feasibility({...EMPTY}, r, [2020, 2024]);
+    const text = feasibility({...EMPTY}, r, [2020, 2024], 2023);
     expect(text.startsWith("Between 2020 and 2024, the UCCC sequenced 1,200 patients (about 12.0 a year over 2021–2023, the last 3 complete years).")).toBe(true);
     expect(text).not.toContain("of whom");
-    expect(feasibility({...d, scope: "report"}, r, null)).toContain(". Every criterion was met on the same report.");
+    expect(feasibility({...d, scope: "report"}, r, null, 2023)).toContain(". Every criterion was met on the same report.");
     expect(text).not.toContain("same report");
   });
 });

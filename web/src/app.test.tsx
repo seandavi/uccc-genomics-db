@@ -182,7 +182,7 @@ describe("SummaryBar", () => {
   // patients a year for each of the last three complete years, so the accrual rate is `patients`
   const steady = (patients: number | null) => [2022, 2023, 2024].map((year) => ({year, patients, complete: true}));
   const bar = (patients: number | null) =>
-    renderToStaticMarkup(<SummaryBar answer={{d: EMPTY, r: result({patients, by_year: steady(patients)}), p: null}} />);
+    renderToStaticMarkup(<SummaryBar answer={{d: EMPTY, r: result({patients, by_year: steady(patients)}), p: null}} completeThrough={2024} />);
   test("a suppressed count is <5 in a hatched span, never 0, with no tier", () => {
     const html = bar(null);
     expect(html).toContain('class="summary-count hatched"');
@@ -209,7 +209,7 @@ describe("SummaryBar", () => {
     for (const gone of ["dim", "Counting…", "Out of date"]) expect(at(false, false)).not.toContain(gone);
   });
   test("App passes busy and stale", () => {
-    expect(readFileSync(join(import.meta.dir, "App.tsx"), "utf8")).toContain("<SummaryBar answer={answer} busy={busy} stale={stale} />");
+    expect(readFileSync(join(import.meta.dir, "App.tsx"), "utf8")).toContain("<SummaryBar answer={answer} completeThrough={options?.complete_through ?? null} busy={busy} stale={stale} />");
   });
   test("no answer, no bar", () => expect(renderToStaticMarkup(<SummaryBar answer={null} />)).toBe(""));
 });

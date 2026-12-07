@@ -202,6 +202,7 @@ FIELD_HELP = ("Only this vocabulary field's values (q may then be empty); one of
 class Options(BaseModel):
     entries: list[Option]
     years: tuple[int, int] | None
+    complete_through: int | None = None   # the last complete year in the data: Discover's accrual window ends here
     cut_points: dict[str, list[float]]
     min_cell: int
 
@@ -284,7 +285,7 @@ def run_options(q: str, limit: int = 20, field: str | None = None, parent: str |
     v = cohort.vocabulary()
     return Options(entries=[Option(field=e.field, parent=e.parent, value=e.value)
                             for e in v.search(q, limit, field, parent)],
-                   years=v.years, cut_points=v.cut_points, min_cell=v.min_cell)
+                   years=v.years, complete_through=v.complete_through, cut_points=v.cut_points, min_cell=v.min_cell)
 
 
 def run_schema() -> SchemaInfo:

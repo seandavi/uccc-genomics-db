@@ -30,9 +30,9 @@ export function TierPill({perYear}: {perYear: number}) {
   return <span className={`tier tier-${t.name.split(" ")[0].toLowerCase()}`} title={t.desc}>{t.name}</span>;
 }
 
-function Cards({r, d}: {r: CountResult; d: Definition}) {
+function Cards({r, d, completeThrough}: {r: CountResult; d: Definition; completeThrough: number | null}) {
   const pop = populationLabel(d.population);
-  const a = accrual(r, d.population.years);
+  const a = accrual(r, d.population.years, completeThrough);
   const share = pct(r.patients, r.denominator);
   return (
     <div className="cards">
@@ -48,6 +48,7 @@ function Cards({r, d}: {r: CountResult; d: Definition}) {
         <p className="big">{a == null ? "–" : fmtPerYear(a.perYear)}</p>
         {a && <p className="sub">{accrualWindowLabel(a)}</p>}
         {a && <p className="sub"><TierPill perYear={a.perYear} /></p>}
+        {!a && r.patients != null && <p className="sub">Not shown: a year in the window is hidden</p>}
       </div>
       {!isEmptyDefinition(d) && <div className="card">
         <h3>Share of population</h3>
@@ -339,7 +340,7 @@ export function Answer({definition, answer, options, tab, onTab, onOp, onRetry, 
             <p aria-live="polite" className="sr-only">
               {r.patients == null ? "patient count not shown" : `${fmtCount(r.patients)} patients`}
             </p>
-            <Cards r={r} d={counted} />
+            <Cards r={r} d={counted} completeThrough={options?.complete_through ?? null} />
             <DataFootnote onTab={onTab} />
             <Loosen r={r} d={counted} stale={stale} onOp={onOp} />
             {!isEmptyDefinition(counted) && <Funnel r={r} d={counted} />}

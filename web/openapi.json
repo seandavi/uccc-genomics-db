@@ -1879,6 +1879,17 @@
       },
       "Options": {
         "properties": {
+          "complete_through": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Complete Through"
+          },
           "cut_points": {
             "additionalProperties": {
               "items": {

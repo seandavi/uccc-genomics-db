@@ -25,7 +25,7 @@ const result = (over: Partial<CountResult> = {}): CountResult => ({
 const steady = (n: number | null) => [2022, 2023, 2024].map((year) => ({year, patients: n, complete: true}));
 const render = (r: CountResult | null, tab: Tab = "Accrual", extra: Partial<AnswerProps> = {}, d: Definition = def,
                 p: PivotResult | null = null) =>
-  renderToStaticMarkup(<Answer definition={d} answer={r && {d, r, p}} options={{entries: [], years: [2023, 2026], cut_points: {}, min_cell: 5}}
+  renderToStaticMarkup(<Answer definition={d} answer={r && {d, r, p}} options={{entries: [], years: [2023, 2026], complete_through: 2024, cut_points: {}, min_cell: 5}}
     tab={tab} onTab={() => {}} onOp={() => {}} {...extra} />);
 
 describe("suppressed counts", () => {
@@ -70,8 +70,8 @@ describe("cards", () => {
     const html = render(result({by_year: [{year: 2022, patients: 3, complete: true}, {year: 2023, patients: 6, complete: true}, {year: 2025, patients: 3, complete: false}]}));
     expect(html).toContain("7%");
     expect(html).toContain("of 120 patients in NSCLC");
-    expect(html).toContain("3.0");   // (0 + 3 + 6) / 3 over 2021–2023, the last three complete years; 2025 is partial
-    expect(html).toContain("per year, 2021–2023 (last 3 complete years)");
+    expect(html).toContain("3.0");   // (3 + 6 + 0) / 3 over 2022–2024, ending at the data's last complete year
+    expect(html).toContain("per year, 2022–2024 (last 3 complete years)");
     expect(html).toContain("Low / pilot");
   });
   test("the share card's denominator goes through Count; an empty population reads (all patients)", () => {
@@ -99,6 +99,7 @@ describe("cards", () => {
     expect(render(result(), "Accrual", {}, years)).toContain("per year, 2024–2025<");   // an explicit window: patients / its years
     expect(render(result(), "Accrual", {}, years)).toContain('<p class="big">4.0</p>');
     expect(render(result())).not.toContain("per year");   // 2024 is suppressed: no rate from a hidden year
+    expect(render(result())).toContain("Not shown: a year in the window is hidden");
   });
   test("accrual shows one decimal below 10 and whole numbers from 10", () => {
     const html = render(result({patients: 120, by_year: steady(30)}));

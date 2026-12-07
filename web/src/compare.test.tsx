@@ -56,7 +56,12 @@ describe("CompareTable", () => {
   });
   test("accrual uses each column's own window, and a suppressed patient count has none", () => {
     const out = renderToStaticMarkup(<CompareTable minCell={5} columns={[columns[0], suppressedColumn]} />);
-    expect(out).toContain("<th scope=\"row\">Accrual a year</th><td>30.0</td><td>–</td>");
+    expect(out).toContain("<th scope=\"row\">Accrual a year</th><td>30.0 (2023–2024)</td><td>–</td>");
+  });
+  test("with no window, accrual is over the years ending at the data's last complete year, named in the cell", () => {
+    const recent: CompareColumn = {...columns[1], window: null, completeThrough: 2024,
+      result: result({by_year: [2022, 2023, 2024].map((year) => ({year, patients: 6, complete: true}))})};
+    expect(renderToStaticMarkup(<CompareTable minCell={5} columns={[recent]} />)).toContain("<td>6.0 (2022–2024)</td>");
   });
   test("a failed column says why", () => {
     const out = renderToStaticMarkup(<CompareTable minCell={5} columns={[...columns, {label: "v3", definition: "All patients", result: null, error: "request failed (500)"}]} />);

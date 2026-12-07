@@ -70,12 +70,12 @@ function jumpToAnswer() {
 
 /** The patient count, tier and a jump to the answer: shown only at 600px and below (CSS). While a recount runs, or
  *  when the count is for an earlier version (the recount failed), they are dimmed and a word says so. */
-export function SummaryBar({answer, busy = false, stale = false}: {
-  answer: Counted | null; busy?: boolean; stale?: boolean;
+export function SummaryBar({answer, completeThrough = null, busy = false, stale = false}: {
+  answer: Counted | null; completeThrough?: number | null; busy?: boolean; stale?: boolean;
 }) {
   if (!answer) return null;
   const {d, r} = answer;
-  const perYear = accrual(r, d.population.years)?.perYear ?? null;
+  const perYear = accrual(r, d.population.years, completeThrough)?.perYear ?? null;
   const view = (e: React.MouseEvent) => {
     e.preventDefault();   // a #answer-h fragment would replace the share hash in the address bar
     jumpToAnswer();
@@ -281,7 +281,7 @@ export function App({transport, account, requests}: {transport: Transport; accou
   };
 
   const stale = !!answer && answer.d !== current;
-  const statement = answer && !stale ? feasibility(answer.d, answer.r, answer.d.population.years ?? options?.years ?? null) : "";
+  const statement = answer && !stale ? feasibility(answer.d, answer.r, answer.d.population.years ?? options?.years ?? null, options?.complete_through ?? null) : "";
   useEffect(() => setStatementCopied(false), [statement]);
   const togglePanel = (p: "compare" | "feasibility") => { setPanel(panel === p ? null : p); setStatementCopied(false); setMenuOpen(false); };
   const single = hist.versions.length < 2;
@@ -341,7 +341,7 @@ export function App({transport, account, requests}: {transport: Transport; accou
           onClose={closePanel} />
       )}
       {panel === "compare" && (
-        <Compare versions={hist.versions} transport={transport} onClose={closePanel} />
+        <Compare versions={hist.versions} transport={transport} completeThrough={options?.complete_through ?? null} onClose={closePanel} />
       )}
       {panel === "feasibility" && (
         <div className="panel-anchor">
@@ -358,7 +358,7 @@ export function App({transport, account, requests}: {transport: Transport; accou
           onOp={(op) => edit(op, "answer")} onRetry={refresh} busy={busy} error={answerError} onExample={applyExample}
           editError={editError?.at === "answer" ? editError.message : null} />
       </div>
-      <SummaryBar answer={answer} busy={busy} stale={stale} />
+      <SummaryBar answer={answer} completeThrough={options?.complete_through ?? null} busy={busy} stale={stale} />
     </div>
   );
 }
