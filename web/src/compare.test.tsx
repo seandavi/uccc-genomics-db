@@ -61,6 +61,8 @@ describe("CompareTable", () => {
   test("with no window, accrual is over the years ending at the data's last complete year, named in the cell", () => {
     const recent: CompareColumn = {...columns[1], window: null, recent: {window: [2022, 2024], patients: 18}, result: result({})};
     expect(renderToStaticMarkup(<CompareTable minCell={5} columns={[recent]} />)).toContain("<td>6.0 (2022–2024)</td>");
+    const failed = {...recent, recent: {window: [2022, 2024] as const, patients: null, failed: true}};
+    expect(renderToStaticMarkup(<CompareTable minCell={5} columns={[failed]} />)).toContain("<td>unavailable</td>");
   });
   test("a failed column says why", () => {
     const out = renderToStaticMarkup(<CompareTable minCell={5} columns={[...columns, {label: "v3", definition: "All patients", result: null, error: "request failed (500)"}]} />);

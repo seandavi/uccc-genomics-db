@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Answer, Count, TierPill, type Counted, type Tab } from "./Answer.tsx";
 import { Builder } from "./Builder.tsx";
 import { Compare } from "./Compare.tsx";
-import { EMPTY, HISTORY_KEY, accrual, feasibility, recentWindow, windowed, pushVersion, readShareHash, shareHash, type History } from "./cohort.ts";
+import { EMPTY, HISTORY_KEY, accrual, feasibility, recentCount, pushVersion, readShareHash, shareHash, type History } from "./cohort.ts";
 import { describeError, type Account, type RequestsApi, type Transport } from "./transport.ts";
 import type { Definition, Me, Operation, Options } from "./types.ts";
 
@@ -187,8 +187,7 @@ export function App({transport, account, requests}: {transport: Transport; accou
       if (mine !== seq.current) return;
       const p = tabRef.current === "Pivot" && d.pivot ? (same && last.p) || await transport.pivot(d) : null;
       if (mine !== seq.current) return;
-      const rw = d.population.years ? null : recentWindow(optionsRef.current?.complete_through);
-      const w = same && last.w ? last.w : rw ? {window: rw, patients: (await transport.count(windowed(d, rw))).patients} : null;
+      const w = same && last.w && !last.w.failed ? last.w : await recentCount(d, optionsRef.current?.complete_through, (x) => transport.count(x));
       if (mine !== seq.current) return;
       setAnswerBoth({d, r, p, w});
       setAnswerError(null);

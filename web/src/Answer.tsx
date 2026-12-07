@@ -49,8 +49,9 @@ function Cards({r, d, recent}: {r: CountResult; d: Definition; recent: Recent | 
         <p className="big">{a == null ? "–" : fmtPerYear(a.perYear)}</p>
         {a && <p className="sub">{accrualWindowLabel(a)}</p>}
         {a && <p className="sub"><TierPill perYear={a.perYear} /></p>}
-        {!a && r.patients != null && recent &&
-          <p className="sub">{`Fewer than ${r.min_cell} patients in ${recent.window[0]}–${recent.window[1]}, or hidden`}</p>}
+        {!a && r.patients != null && recent && <p className="sub">{recent.failed
+          ? "Not available right now"
+          : `Fewer than ${r.min_cell} patients in ${recent.window[0]}–${recent.window[1]}, or hidden`}</p>}
       </div>
       {!isEmptyDefinition(d) && <div className="card">
         <h3>Share of population</h3>

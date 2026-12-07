@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from "react";
 import { Count, GridTable, SUPPRESSED } from "./Answer.tsx";
-import { accrual, criterionLabel, pct, populationLabel, recentWindow, windowed, type Recent, type Version } from "./cohort.ts";
+import { accrual, criterionLabel, pct, populationLabel, recentCount, type Recent, type Version } from "./cohort.ts";
 import { describeError, type Transport } from "./transport.ts";
 import type { CountResult } from "./types.ts";
 
@@ -36,7 +36,7 @@ export function CompareTable({columns, minCell}: {columns: CompareColumn[]; minC
         <tr><th scope="row">Population</th>{columns.map((c) => <td key={c.label}>{cell(c, (r) => <Count n={r.denominator} minCell={minCell} />)}</td>)}</tr>
         <tr><th scope="row">Share</th>{columns.map((c) => <td key={c.label}>{cell(c, (r) => pct(r.patients, r.denominator) ?? "–")}</td>)}</tr>
         <tr><th scope="row">Accrual a year</th>{columns.map((c) => (
-          <td key={c.label}>{cell(c, (r) => { const a = accrual(r, c.window, c.recent); return a == null ? "–" : `${a.perYear.toFixed(1)} (${a.window[0]}–${a.window[1]})`; })}</td>
+          <td key={c.label}>{cell(c, (r) => { const a = accrual(r, c.window, c.recent); return a ? `${a.perYear.toFixed(1)} (${a.window[0]}–${a.window[1]})` : c.recent?.failed ? "unavailable" : "–"; })}</td>
         ))}</tr>
         {years.map((y) => (
           <tr key={y}><th scope="row">{y}</th>{columns.map((c) => {
@@ -65,18 +65,15 @@ export function Compare({versions, transport, completeThrough = null, onClose}: 
   const run = async () => {
     const chosen = versions.filter((v) => picked.includes(v.n));
     setBusy(true);
-    const rw = recentWindow(completeThrough);
-    const recentOf = async (v: Version): Promise<Recent | null> =>
-      v.definition.population.years || !rw ? null : {window: rw, patients: (await transport.count(windowed(v.definition, rw))).patients};
     const [settled, recents] = await Promise.all([
       Promise.allSettled(chosen.map((v) => transport.count(v.definition))),
-      Promise.allSettled(chosen.map(recentOf)),
+      Promise.all(chosen.map((v) => recentCount(v.definition, completeThrough, (x) => transport.count(x)))),
     ]);
     setColumns(chosen.map((v, i) => {
-      const s = settled[i], w = recents[i];
+      const s = settled[i];
       return {
         label: versionLabel(v), definition: definitionLabel(v), window: v.definition.population.years ?? null,
-        recent: w.status === "fulfilled" ? w.value : null,
+        recent: recents[i],
         result: s.status === "fulfilled" ? s.value : null, error: s.status === "rejected" ? describeError(s.reason) : null,
       };
     }));

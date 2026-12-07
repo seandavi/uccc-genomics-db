@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  DATA_ENTRIES, EMPTY, EXAMPLES, KIND_LABELS, MAX_VERSIONS, accrual, accrualPerYear, recentWindow, windowed, addToPopulation, barPct, capitalise, cardLabel, comboKey, criterionLabel, dataEntries,
+  DATA_ENTRIES, EMPTY, EXAMPLES, KIND_LABELS, MAX_VERSIONS, accrual, accrualPerYear, recentCount, recentWindow, windowed, addToPopulation, barPct, capitalise, cardLabel, comboKey, criterionLabel, dataEntries,
   exampleLabel, feasibility, fillYears, fmtCount, fmtPerYear, forScope, isEmptyDefinition, kindLabel, modesFor, newCriterion, optionText, pct, pivotAxes, populationLabel, pushVersion, readShareHash, shareHash, tierFor, yearSlots,
   type History,
 } from "./cohort.ts";
@@ -77,6 +77,17 @@ describe("numbers", () => {
     expect(accrual(r(), null, {window: [2022, 2024], patients: null})).toBeNull();
     expect(accrual(r(null), null, {window: [2022, 2024], patients: 39})).toBeNull();
     expect(accrual(r(), null, null)).toBeNull();
+  });
+  test("recentCount: one windowed count; none with Years of its own; a failure is marked, not thrown", async () => {
+    const asked: Definition[] = [];
+    const ok = async (x: Definition) => { asked.push(x); return {patients: 21}; };
+    const d = {...defn([alt()]), breakdown: ["sex"]} as Definition;
+    expect(await recentCount(d, 2024, ok)).toEqual({window: [2022, 2024], patients: 21});
+    expect(asked).toEqual([windowed(d, [2022, 2024])]);
+    expect(await recentCount({...d, population: {...d.population, years: [2020, 2021]}}, 2024, ok)).toBeNull();
+    expect(await recentCount(d, null, ok)).toBeNull();
+    expect(asked.length).toBe(1);
+    expect(await recentCount(d, 2024, async () => { throw new Error("429"); })).toEqual({window: [2022, 2024], patients: null, failed: true});
   });
   test("windowed: the definition with Years set to the window, no breakdown or pivot", () => {
     const d = {...defn([alt()]), breakdown: ["sex"], pivot: {rows: "oncotree", cols: "year"}} as Definition;

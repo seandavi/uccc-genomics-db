@@ -54,8 +54,22 @@ export function recentWindow(completeThrough: number | null | undefined): readon
 export const windowed = (d: Definition, window: readonly [number, number]): Definition =>
   ({...d, population: {...d.population, years: [window[0], window[1]]}, breakdown: [], pivot: null});
 
-/** The recent-window count of a definition with no Years of its own: `patients` is null when suppressed. */
-export interface Recent { window: readonly [number, number]; patients: number | null }
+/** The recent-window count of a definition with no Years of its own: `patients` is null when suppressed, or when
+ *  the request failed (`failed`: say "unavailable", which claims nothing about the count). */
+export interface Recent { window: readonly [number, number]; patients: number | null; failed?: boolean }
+
+/** d's recent-window count, or null when d has Years of its own or the window is unknown. A failed request is
+ *  {failed: true}, never a throw: it must not cost the main answer (issue 166 review). */
+export async function recentCount(d: Definition, completeThrough: number | null | undefined,
+                                  count: (d: Definition) => Promise<Pick<CountResult, "patients">>): Promise<Recent | null> {
+  const window = d.population.years ? null : recentWindow(completeThrough);
+  if (window == null) return null;
+  try {
+    return {window, patients: (await count(windowed(d, window))).patients};
+  } catch {
+    return {window, patients: null, failed: true};
+  }
+}
 
 /** A cohort's accrual rate and the years it is over. With explicit Years, the patients over them; otherwise the
  *  recent-window count over RECENT_YEARS (`recent`). null when the count it uses is suppressed or there is none. */

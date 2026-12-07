@@ -103,6 +103,7 @@ describe("cards", () => {
     expect(hidden).not.toContain("per year");
     expect(hidden).toContain("Fewer than 5 patients in 2022–2024, or hidden");
     expect(render(result())).not.toContain(", or hidden<");   // no window count (yet): no claim
+    expect(render(result(), "Accrual", {}, def, null, {window: [2022, 2024], patients: null, failed: true})).toContain("Not available right now");
   });
   test("accrual shows one decimal below 10 and whole numbers from 10", () => {
     const html = render(result({patients: 120}), "Accrual", {}, def, null, rec(90));
