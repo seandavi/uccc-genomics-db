@@ -2,7 +2,7 @@
 :root {
   color-scheme: light dark;
   --bg: #ffffff; --surface: #f6f8fa; --surface-2: #eef1f4; --fg: #1f2328; --muted: #59636e; --line: #d1d9e0;
-  --accent: #0969da; --accent-fg: #ffffff; --bar: #54aeff; --bar-partial: #b6e3ff;
+  --accent: #0969da; --accent-fg: #ffffff; --bar: #54aeff;
   --high: #1a7f37; --high-bg: #dafbe1; --moderate: #9a6700; --moderate-bg: #fff8c5; --low: #bc4c00; --low-bg: #fff1e5;
   --danger: #d1242f; --suppressed-bg: #eef1f4; --suppressed-stripe: #8c959f;
   --fs-xs: 12px; --lh-xs: 16px; --fs-sm: 13px; --lh-sm: 18px; --fs-md: 16px; --lh-md: 24px;
@@ -15,7 +15,7 @@
 @media (prefers-color-scheme: dark) {
   :root {
     --bg: #0d1117; --surface: #161b22; --surface-2: #21262d; --fg: #e6edf3; --muted: #9198a1; --line: #3d444d;
-    --accent: #4493f8; --accent-fg: #0d1117; --bar: #388bfd; --bar-partial: #1f3a5f;
+    --accent: #4493f8; --accent-fg: #0d1117; --bar: #388bfd;
     --high: #3fb950; --high-bg: #12261e; --moderate: #d29922; --moderate-bg: #272115; --low: #db6d28; --low-bg: #2a1b14;
     --danger: #f85149; --suppressed-bg: #21262d; --suppressed-stripe: #656c76;
   }
@@ -152,10 +152,6 @@ code { background: var(--surface); padding: .1rem .35rem; border-radius: 4px; }
 .example h4 { margin: 0; font-size: var(--fs-md); line-height: var(--lh-md); }
 .example button { align-self: flex-end; margin-top: auto; }
 .start .total { color: var(--muted); margin: 0 0 var(--s2); }
-.spark { max-width: 36rem; }
-.spark-bars { display: flex; align-items: flex-end; gap: 3px; height: 7rem; }
-.spark .vbar { flex: 1; }
-.spark .vbar.partial:not(.hatched) { background: var(--bar-partial); }
 .suppressed { font-style: italic; color: var(--muted); }
 
 .funnel { list-style: none; padding: 0; margin: 0 0 .5rem; display: grid; gap: .35rem; }
@@ -173,7 +169,7 @@ code { background: var(--surface); padding: .1rem .35rem; border-radius: 4px; }
 .tabs button:focus-visible { outline-offset: -2px; }
 .tabs button[aria-selected="true"] { color: var(--fg); font-weight: 600; border-bottom-color: var(--accent); }
 
-.accrual .bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s1); height: 12rem; }
+.accrual .bars { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--s1); height: 16rem; }
 .accrual .col { display: grid; grid-template-rows: minmax(0, 1fr) calc(2 * var(--lh-xs)); min-width: 0; }
 .accrual .barbox { display: flex; align-items: flex-end; min-height: 0; }
 .vbar { width: 100%; background: var(--bar); border-radius: 2px 2px 0 0; }

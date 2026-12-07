@@ -4,7 +4,7 @@ import {
 } from "./cohort.ts";
 import { Start } from "./Start.tsx";
 import type { Recent } from "./cohort.ts";
-import type { BreakdownDim, CountResult, Definition, Operation, Options, PivotResult } from "./types.ts";
+import type { BreakdownDim, CountResult, Definition, Operation, Options, PivotResult, YearCount } from "./types.ts";
 
 export const TABS = ["Accrual", "Breakdown", "Pivot", "Data notes"] as const;
 export type Tab = (typeof TABS)[number];
@@ -124,54 +124,63 @@ function Loosen({r, d, stale, onOp}: {r: CountResult; d: Definition; stale: bool
 
 const ACCRUAL = "Patients by year of first qualifying sample";
 
-function AccrualTab({r}: {r: CountResult}) {
-  const slots = yearSlots(r.by_year);
+/** Patients by year as labelled bars (issue 154: the Accrual tab, the guided start and the landing page share it):
+ *  a hidden year is a short hatched marker, a partial year has a dashed edge and a *, and an sr-only table has
+ *  every value. */
+export function YearChart({years, minCell, caption, suppressed = SUPPRESSED}: {
+  years: YearCount[]; minCell: number; caption: string; suppressed?: string;   // what <5 means here (the landing page has no subtraction rule)
+}) {
+  const slots = yearSlots(years);
   if (slots.length === 0) return <p>No years to show.</p>;
-  const max = Math.max(1, ...r.by_year.map((y) => y.patients ?? 0));
-  const allHidden = r.by_year.every((y) => y.patients == null);
+  const max = Math.max(1, ...years.map((y) => y.patients ?? 0));
+  const allHidden = years.every((y) => y.patients == null);
   const short = slots.length > 12;
-  const partial = r.by_year.some((y) => !y.complete);
+  const partial = years.some((y) => !y.complete);
   const gap = slots.some((s) => s.row == null);
-  const hidden = r.by_year.some((y) => y.patients == null);
+  const hidden = years.some((y) => y.patients == null);
   return (
     <div>
       <figure className="accrual">
         {allHidden
-          ? <p className="strip"><span className="bar hatched" aria-hidden="true" /><span>{`Every year under ${r.min_cell} or hidden`}</span></p>
-          : <div className={slots.length > 6 ? "bars dense" : "bars"} role="group" aria-label={ACCRUAL}>
+          ? <p className="strip"><span className="bar hatched" aria-hidden="true" /><span>{`Every year under ${minCell} or hidden`}</span></p>
+          : <div className={slots.length > 6 ? "bars dense" : "bars"} role="group" aria-label={caption}>
               {slots.map(({year, row}) => (
                 <div key={year} className={row == null ? "col gap" : row.complete ? "col" : "col partial"}>
                   <div className="barbox" aria-hidden="true">
                     {row && <div className={row.patients == null ? "vbar hatched" : "vbar"}
-                      style={{height: barLength(row.patients, max, r.min_cell)}} />}
+                      style={{height: barLength(row.patients, max, minCell)}} />}
                   </div>
                   <div className="barlabel" aria-hidden="true">
-                    <span>{row ? <Count n={row.patients} minCell={r.min_cell} /> : "–"}</span>
+                    <span>{row ? <Count n={row.patients} minCell={minCell} title={suppressed} /> : "–"}</span>
                     <span>{`${short ? `’${String(year).slice(-2)}` : year}${row && !row.complete ? "*" : ""}`}</span>
                   </div>
                 </div>
               ))}
             </div>}
-        <figcaption>{ACCRUAL}</figcaption>
+        <figcaption>{caption}</figcaption>
       </figure>
       {(partial || gap || hidden) && <p className="legend">
         {partial && !allHidden && <span>* partial year</span>}
         {gap && !allHidden && <span>–: no patients that year</span>}
-        {hidden && <span><span className="swatch hatched" aria-hidden="true" /> {`<${r.min_cell}`}: {SUPPRESSED.toLowerCase()}.</span>}
+        {hidden && <span><span className="swatch hatched" aria-hidden="true" /> {`<${minCell}`}: {suppressed.toLowerCase()}.</span>}
       </p>}
       <table className="sr-only">
-        <caption>{ACCRUAL}</caption>
+        <caption>{caption}</caption>
         <thead><tr><th scope="col">Year</th><th scope="col">Patients</th><th scope="col">Complete</th></tr></thead>
         <tbody>{slots.map(({year, row}) => (
           <tr key={year}><th scope="row">{year}</th>
             {row
-              ? <><td><Count n={row.patients} minCell={r.min_cell} /></td><td>{row.complete ? "yes" : "partial year"}</td></>
+              ? <><td><Count n={row.patients} minCell={minCell} title={suppressed} /></td><td>{row.complete ? "yes" : "partial year"}</td></>
               : <><td>no patients</td><td>unknown</td></>}
           </tr>
         ))}</tbody>
       </table>
     </div>
   );
+}
+
+function AccrualTab({r}: {r: CountResult}) {
+  return <YearChart years={r.by_year} minCell={r.min_cell} caption={ACCRUAL} />;
 }
 
 function BreakdownTab({r, counted, d, onOp}: {r: CountResult; counted: Definition; d: Definition; onOp: (op: Operation) => void}) {
