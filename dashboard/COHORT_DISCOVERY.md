@@ -359,7 +359,7 @@ reorders the funnel.
   This view is what makes the work iterative: the user sees which criterion
   costs the most patients.
 - Tabs:
-  - *Accrual*: patients by year of first qualifying report, one equal
+  - *Accrual*: patients by year of first qualifying sample, one equal
     column per year from the first to the last, so the chart never scrolls
     (two-digit year labels past 12 years). Years under 5 are drawn as a
     hatched "<5" bar at the height a count of 5 would have, never taller

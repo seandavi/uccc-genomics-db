@@ -26,7 +26,9 @@ def vocabulary() -> Vocabulary:
         try:
             entries = [VocabEntry(field=f, parent=p, value=v, patients=floor(n))
                        for f, p, v, n in con.execute(VOCAB_SQL).fetchall()]
-            years = con.execute("SELECT min(year), max(year) FROM mart.report").fetchone()
+            # the last year folds date-shift spillover into this year, as compile.py's pop does
+            years = con.execute("SELECT min(year), least(max(year), $this_year) FROM mart.report",
+                                {"this_year": datetime.date.today().year}).fetchone()
         finally:
             con.close()
         _vocab["v"] = Vocabulary(entries=entries, years=tuple(years) if years and years[0] is not None else None)

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
-  BREAKDOWN_DIMS, accrual, accrualWindowLabel, barPct, criterionBody, criterionLabel, fmtCount, fmtPerYear, isEmptyDefinition, pct, pivotAxes, populationLabel, tierFor, yearSlots,
+  BREAKDOWN_DIMS, accrual, accrualWindowLabel, barPct, criterionBody, criterionLabel, fillYears, fmtCount, fmtPerYear, isEmptyDefinition, pct, pivotAxes, populationLabel, tierFor, yearSlots,
 } from "./cohort.ts";
 import { Start } from "./Start.tsx";
 import type { BreakdownDim, CountResult, Definition, Operation, Options, PivotResult } from "./types.ts";
@@ -61,7 +61,7 @@ function Cards({r, d, completeThrough}: {r: CountResult; d: Definition; complete
 }
 
 export const DATA_FOOTNOTE = "Not in this data: stage, treatment, outcomes, race and ethnicity. "
-  + "Dates are shifted for de-identification; the last years are partial.";
+  + "Dates are shifted for de-identification, so the last years are partial and a date shifted past this year counts as this year.";
 
 /** Selects tab t and moves focus to its tab button, which is always rendered with the answer. */
 function selectTab(t: Tab, onTab: (t: Tab) => void): void {
@@ -120,7 +120,7 @@ function Loosen({r, d, stale, onOp}: {r: CountResult; d: Definition; stale: bool
   );
 }
 
-const ACCRUAL = "Patients by year of first qualifying report";
+const ACCRUAL = "Patients by year of first qualifying sample";
 
 function AccrualTab({r}: {r: CountResult}) {
   const slots = yearSlots(r.by_year);
@@ -247,9 +247,11 @@ function PivotTab({d, counted, pivot, minCell, onOp}: {d: Definition; counted: D
     </label>
   );
   const cell = new Map(pivot?.cells.map((c) => [`${c.row}\u0000${c.col}`, c.patients]));
+  const colTotals = pivot ? fillYears(pivot.cols, pivot.col_totals) : [];
+  const rowTotals = pivot ? fillYears(pivot.rows, pivot.row_totals) : [];
   return (
     <div>
-      <p className="hint">Count patients for every combination of two characteristics, such as tumor type by year of first report.</p>
+      <p className="hint">Count patients for every combination of two characteristics, such as tumor type by year of first sample.</p>
       <div className="pivot-controls">
         {select("Rows", rows, (v) => choose(v, cols), rowsRef)}
         {select("Columns", cols, (v) => choose(rows, v))}
@@ -270,14 +272,14 @@ function PivotTab({d, counted, pivot, minCell, onOp}: {d: Definition; counted: D
           <GridTable label={`${label(pivot.rows)} × ${label(pivot.cols)}`}>
             <thead><tr>
               <th scope="col">{label(pivot.rows)}</th>
-              {pivot.col_totals.map((c) => <th key={c.value} scope="col">{c.value}</th>)}
+              {colTotals.map((c) => <th key={c.value} scope="col">{c.value}</th>)}
               <th scope="col">Total</th>
             </tr></thead>
             <tbody>
-              {pivot.row_totals.map((r) => (
+              {rowTotals.map((r) => (
                 <tr key={r.value}>
                   <th scope="row">{r.value}</th>
-                  {pivot.col_totals.map((c) => {
+                  {colTotals.map((c) => {
                     const k = `${r.value}\u0000${c.value}`;
                     return cell.has(k)
                       ? <td key={c.value} className={cell.get(k) == null ? "hatched" : ""}><Count n={cell.get(k)} minCell={minCell} /></td>
@@ -288,7 +290,7 @@ function PivotTab({d, counted, pivot, minCell, onOp}: {d: Definition; counted: D
               ))}
               <tr>
                 <th scope="row">Total</th>
-                {pivot.col_totals.map((c) => <td key={c.value} className={c.patients == null ? "hatched" : ""}><Count n={c.patients} minCell={minCell} /></td>)}
+                {colTotals.map((c) => <td key={c.value} className={c.patients == null ? "hatched" : ""}><Count n={c.patients} minCell={minCell} /></td>)}
                 <td className={pivot.patients == null ? "hatched" : ""}><Count n={pivot.patients} minCell={minCell} /></td>
               </tr>
             </tbody>
