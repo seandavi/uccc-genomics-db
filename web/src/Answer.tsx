@@ -48,7 +48,8 @@ function Cards({r, d, completeThrough}: {r: CountResult; d: Definition; complete
         <p className="big">{a == null ? "–" : fmtPerYear(a.perYear)}</p>
         {a && <p className="sub">{accrualWindowLabel(a)}</p>}
         {a && <p className="sub"><TierPill perYear={a.perYear} /></p>}
-        {!a && r.patients != null && <p className="sub">Not shown: a year in the window is hidden</p>}
+        {!a && r.patients != null && (d.population.years || completeThrough != null) &&
+          <p className="sub">Not shown: a year in the window is hidden</p>}
       </div>
       {!isEmptyDefinition(d) && <div className="card">
         <h3>Share of population</h3>

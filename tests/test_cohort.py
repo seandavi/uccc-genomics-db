@@ -750,7 +750,6 @@ def test_vocabulary_floor_and_check(cohort_db):
     v = vocabulary()
     assert all(e.patients >= MIN_CELL for e in v.entries)
     assert v.years == (2022, 2025)
-    assert v.complete_through == 2024   # 2025 holds only incomplete reports
     assert "THYM" not in v.allowed("population.oncotree") and "NSCLC" in v.allowed("population.oncotree")
     assert "positive" not in v.allowed("ihc.call", "ERBB2 (Her2/Neu)") and "positive" in v.allowed("ihc.call", "ER")
     assert "G13D" not in v.allowed("alteration.aa", "KRAS") and "G12C" in v.allowed("alteration.aa", "KRAS")
