@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { Answer, Count, DATA_FOOTNOTE, PIVOT_SUGGESTIONS, SUPPRESSED, type AnswerProps, type Counted, type Tab } from "./Answer.tsx";
-import { EMPTY, pivotAxes } from "./cohort.ts";
+import { EMPTY, pivotAxes, type Recent } from "./cohort.ts";
 import type { CountResult, Criterion, Definition, PivotResult } from "./types.ts";
 
 const kras = {kind: "alteration", id: "c1", mode: "include", gene: ["KRAS"], aa: ["G12C"], class: ["mutation"], tier: ["likely_pathogenic", "pathogenic"]} as Criterion;
@@ -22,10 +22,11 @@ const result = (over: Partial<CountResult> = {}): CountResult => ({
   ...over,
 });
 
-const steady = (n: number | null) => [2022, 2023, 2024].map((year) => ({year, patients: n, complete: true}));
+// the recent-window count (issue 166): `patients` over 2022–2024
+const rec = (patients: number | null): Recent => ({window: [2022, 2024], patients});
 const render = (r: CountResult | null, tab: Tab = "Accrual", extra: Partial<AnswerProps> = {}, d: Definition = def,
-                p: PivotResult | null = null) =>
-  renderToStaticMarkup(<Answer definition={d} answer={r && {d, r, p}} options={{entries: [], years: [2023, 2026], complete_through: 2024, cut_points: {}, min_cell: 5}}
+                p: PivotResult | null = null, w: Recent | null = null) =>
+  renderToStaticMarkup(<Answer definition={d} answer={r && {d, r, p, w}} options={{entries: [], years: [2023, 2026], complete_through: 2024, cut_points: {}, min_cell: 5}}
     tab={tab} onTab={() => {}} onOp={() => {}} {...extra} />);
 
 describe("suppressed counts", () => {
@@ -67,10 +68,10 @@ describe("suppressed counts", () => {
 
 describe("cards", () => {
   test("share names its denominator; accrual uses the window", () => {
-    const html = render(result({by_year: [{year: 2022, patients: 3, complete: true}, {year: 2023, patients: 6, complete: true}, {year: 2025, patients: 3, complete: false}]}));
+    const html = render(result(), "Accrual", {}, def, null, rec(9));
     expect(html).toContain("7%");
     expect(html).toContain("of 120 patients in NSCLC");
-    expect(html).toContain("3.0");   // (3 + 6 + 0) / 3 over 2022–2024, ending at the data's last complete year
+    expect(html).toContain("3.0");   // 9 patients in 2022–2024, the recent window, / 3
     expect(html).toContain("per year, 2022–2024 (last 3 complete years)");
     expect(html).toContain("Low / pilot");
   });
@@ -94,15 +95,18 @@ describe("cards", () => {
     expect(render(result({patients: null, min_cell: 10})).match(hero)?.[1]).toBe("10");
   });
   test("accrual names its window", () => {
-    expect(render(result({by_year: steady(6)}))).toContain("per year, 2022–2024 (last 3 complete years)");
+    expect(render(result(), "Accrual", {}, def, null, rec(18))).toContain("per year, 2022–2024 (last 3 complete years)");
     const years = {...def, population: {...def.population, years: [2024, 2025] as [number, number]}};
     expect(render(result(), "Accrual", {}, years)).toContain("per year, 2024–2025<");   // an explicit window: patients / its years
     expect(render(result(), "Accrual", {}, years)).toContain('<p class="big">4.0</p>');
-    expect(render(result())).not.toContain("per year");   // 2024 is suppressed: no rate from a hidden year
-    expect(render(result())).toContain("Not shown: a year in the window is hidden");
+    const hidden = render(result(), "Accrual", {}, def, null, rec(null));   // the window count is suppressed: no rate
+    expect(hidden).not.toContain("per year");
+    expect(hidden).toContain("Fewer than 5 patients in 2022–2024, or hidden");
+    expect(render(result())).not.toContain(", or hidden<");   // no window count (yet): no claim
+    expect(render(result(), "Accrual", {}, def, null, {window: [2022, 2024], patients: null, failed: true})).toContain("Not available right now");
   });
   test("accrual shows one decimal below 10 and whole numbers from 10", () => {
-    const html = render(result({patients: 120, by_year: steady(30)}));
+    const html = render(result({patients: 120}), "Accrual", {}, def, null, rec(90));
     expect(html).toContain('<p class="big">30</p>');
     expect(html).not.toContain("30.0");
   });
@@ -436,7 +440,7 @@ describe("states", () => {
   });
   test("the accrual tier renders as a pill class per tier", () => {
     for (const [patients, cls, label] of [[400, "tier-high", "High"], [20, "tier-moderate", "Moderate"], [8, "tier-low", "Low / pilot"]] as const) {
-      const html = render(result({patients, by_year: steady(patients)}));
+      const html = render(result({patients}), "Accrual", {}, def, null, rec(patients * 3));
       expect(html).toContain(`class="tier ${cls}"`);
       expect(html).toContain(`>${label}<`);
     }

@@ -42,27 +42,44 @@ export function accrualPerYear(patients: number | null, years: readonly [number,
 
 export const RECENT_YEARS = 3;
 
-/** A cohort's accrual rate and the years it is over. `recent`: no explicit window was set, so it is the
- *  RECENT_YEARS years ending at `completeThrough` (Options.complete_through, the data's last complete year, not the
- *  cohort's: a cohort with no patients lately must not slide its window back). A year by_year does not list had no
- *  patients. Most sequencing is recent, so averaging over the whole data span would understate today's rate (issue
- *  153). null when the count, or a year in the window, is suppressed (no rate is derived from a hidden cell), or there
- *  is no window. */
+/** The RECENT_YEARS ending at `completeThrough` (Options.complete_through: the data's last complete year, from the
+ *  calendar), or null when it is unknown. Most sequencing is recent, so a rate over the whole data span would
+ *  understate today's (issue 153). */
+export function recentWindow(completeThrough: number | null | undefined): readonly [number, number] | null {
+  return completeThrough == null ? null : [completeThrough - RECENT_YEARS + 1, completeThrough];
+}
+
+/** d restricted to `window`: its count is the recent-window total (issue 166). It is the query a user makes by
+ *  setting Years, so the API suppresses it like any other count; no breakdown or pivot is asked for. */
+export const windowed = (d: Definition, window: readonly [number, number]): Definition =>
+  ({...d, population: {...d.population, years: [window[0], window[1]]}, breakdown: [], pivot: null});
+
+/** The recent-window count of a definition with no Years of its own: `patients` is null when suppressed, or when
+ *  the request failed (`failed`: say "unavailable", which claims nothing about the count). */
+export interface Recent { window: readonly [number, number]; patients: number | null; failed?: boolean }
+
+/** d's recent-window count, or null when d has Years of its own or the window is unknown. A failed request is
+ *  {failed: true}, never a throw: it must not cost the main answer (issue 166 review). */
+export async function recentCount(d: Definition, completeThrough: number | null | undefined,
+                                  count: (d: Definition) => Promise<Pick<CountResult, "patients">>): Promise<Recent | null> {
+  const window = d.population.years ? null : recentWindow(completeThrough);
+  if (window == null) return null;
+  try {
+    return {window, patients: (await count(windowed(d, window))).patients};
+  } catch {
+    return {window, patients: null, failed: true};
+  }
+}
+
+/** A cohort's accrual rate and the years it is over. With explicit Years, the patients over them; otherwise the
+ *  recent-window count over RECENT_YEARS (`recent`). null when the count it uses is suppressed or there is none. */
 export interface Accrual { perYear: number; window: readonly [number, number]; recent: boolean }
-export function accrual(r: Pick<CountResult, "patients" | "by_year">, explicit: readonly [number, number] | null | undefined,
-                        completeThrough: number | null | undefined): Accrual | null {
+export function accrual(r: Pick<CountResult, "patients">, explicit: readonly [number, number] | null | undefined,
+                        recent: Recent | null | undefined): Accrual | null {
   if (r.patients == null) return null;
   if (explicit) return {perYear: accrualPerYear(r.patients, explicit)!, window: explicit, recent: false};
-  if (completeThrough == null) return null;
-  const last = completeThrough;
-  const first = last - RECENT_YEARS + 1;
-  let sum = 0;
-  for (let y = first; y <= last; y++) {
-    const row = r.by_year.find((x) => x.year === y);
-    if (row && row.patients == null) return null;
-    sum += row?.patients ?? 0;
-  }
-  return {perYear: sum / RECENT_YEARS, window: [first, last], recent: true};
+  if (recent == null || recent.patients == null) return null;
+  return {perYear: recent.patients / RECENT_YEARS, window: recent.window, recent: true};
 }
 
 /** "per year, 2023–2025 (last 3 complete years)" for a recent window; "per year, 2023–2025" for an explicit one. */
@@ -411,12 +428,12 @@ export function comboKey(state: ComboState, key: string, count: number): ComboSt
 // --- feasibility statement -----------------------------------------------------------------------
 
 /** One paragraph for a grant's feasibility section. Every number comes from the result, the window or the definition. */
-export function feasibility(d: Definition, r: CountResult, years: readonly [number, number] | null, completeThrough: number | null = null): string {
+export function feasibility(d: Definition, r: CountResult, years: readonly [number, number] | null, recent: Recent | null = null): string {
   // A null count says nothing about its size: it is under min_cell or could be worked out by subtraction.
   const n = (x: number | null | undefined, suppressed: string) => (x == null ? suppressed : fmtCount(x));
   const window = years ? `Between ${years[0]} and ${years[1]},` : "To date,";
   const pop = populationLabel(d.population);
-  const a = accrual(r, d.population.years, completeThrough);
+  const a = accrual(r, d.population.years, recent);
   let text = `${window} the UCCC sequenced ${n(r.denominator, "a suppressed number of")} patients${pop === "All patients" ? "" : ` in ${pop}`}`;
   if (d.criteria.length) text += `, of whom ${n(r.patients, "a suppressed number")} met: ${d.criteria.map(criterionLabel).join("; ")}`;
   if (a) text += a.recent
