@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  DATA_ENTRIES, EMPTY, EXAMPLES, KIND_LABELS, MAX_VERSIONS, accrualPerYear, addToPopulation, barPct, capitalise, cardLabel, comboKey, criterionLabel, dataEntries,
+  DATA_ENTRIES, EMPTY, EXAMPLES, KIND_LABELS, MAX_VERSIONS, accrual, accrualPerYear, addToPopulation, barPct, capitalise, cardLabel, comboKey, criterionLabel, dataEntries,
   exampleLabel, feasibility, fmtCount, fmtPerYear, forScope, isEmptyDefinition, kindLabel, modesFor, newCriterion, optionText, pct, pivotAxes, populationLabel, pushVersion, readShareHash, shareHash, tierFor, yearSlots,
   type History,
 } from "./cohort.ts";
@@ -59,6 +59,16 @@ describe("numbers", () => {
     expect(isEmptyDefinition({...EMPTY, population: {...EMPTY.population, oncotree: ["NSCLC"]}})).toBe(false);
     expect(isEmptyDefinition({...EMPTY, population: {...EMPTY.population, years: [2024, 2025]}})).toBe(false);
     expect(isEmptyDefinition(defn([alt()]))).toBe(false);
+  });
+  test("accrual: the last three complete years unless a window is set; none from a hidden year", () => {
+    const y = (year: number, patients: number | null, complete = true) => ({year, patients, complete});
+    const r = (by_year: ReturnType<typeof y>[], patients: number | null = 100) => ({patients, by_year});
+    expect(accrual(r([y(2015, 40), y(2022, 9), y(2024, 30), y(2025, 21, false)]), null)).toEqual({perYear: 13, window: [2022, 2024], recent: true});
+    expect(accrual(r([y(2015, 40), y(2024, 30)]), [2015, 2024])).toEqual({perYear: 10, window: [2015, 2024], recent: false});
+    expect(accrual(r([y(2023, null), y(2024, 30)]), null)).toBeNull();
+    expect(accrual(r([y(2024, 30)], null), null)).toBeNull();
+    expect(accrual(r([y(2025, 30, false)]), null)).toBeNull();
+    expect(accrual(r([y(2020, null), y(2024, 30)]), null)?.perYear).toBe(10);   // a hidden year outside the window is fine
   });
   test("accrualPerYear and tierFor", () => {
     expect(accrualPerYear(null, [2023, 2026])).toBeNull();
@@ -143,7 +153,7 @@ describe("modes and data entries", () => {
 describe("feasibility", () => {
   const result = (over: Partial<CountResult> = {}): CountResult => ({
     cohort_id: "abc", patients: 48, reports: 50, denominator: 1200, min_cell: 5, funnel: [], loosen: [], loosen_offered: true,
-    by_year: [], breakdowns: {}, notes: ["Stage and treatment are not in the data."], ...over,
+    by_year: [2021, 2022, 2023, 2024].map((year) => ({year, patients: 12, complete: year < 2024})), breakdowns: {}, notes: ["Stage and treatment are not in the data."], ...over,
   });
   const d = {...EMPTY, population: {...EMPTY.population, oncotree: ["NSCLC"]}, criteria: [alt({class: ["mutation"]}), bio({name: "TMB", at_least: 10})]};
   /** The digit runs of the statement, without its fixed policy sentence and the API's notes (which hold digits of their own). */
@@ -152,13 +162,21 @@ describe("feasibility", () => {
 
   test("says what the result says", () => {
     const text = feasibility(d, result(), [2020, 2024]);
-    expect(text.startsWith("Between 2020 and 2024, the UCCC sequenced 1,200 patients in NSCLC, of whom 48 met: KRAS mutation; TMB ≥ 10 (about 9.6 a year).")).toBe(true);
+    expect(text.startsWith("Between 2020 and 2024, the UCCC sequenced 1,200 patients in NSCLC, of whom 48 met: KRAS mutation; TMB ≥ 10 (about 12.0 a year over 2021–2023, the last 3 complete years).")).toBe(true);
     expect(text).toContain("Stage and treatment are not in the data.");
   });
   test("every number is from the result, the years or the definition", () => {
     const r = result();
-    // 1,200 and 48 are in the result, 2020 and 2024 the window, 10 the TMB cut point, 9.6 = 48 / 5 years.
-    expect(numbers(feasibility(d, r, [2020, 2024]), r)).toEqual(["2020", "2024", "1,200", "48", "10", "9.6"]);
+    // 1,200 and 48 are in the result, 2020 and 2024 the span, 10 the TMB cut point, 12.0 = 36 / 3 over 2021–2023 (by_year).
+    expect(numbers(feasibility(d, r, [2020, 2024]), r)).toEqual(["2020", "2024", "1,200", "48", "10", "12.0", "2021", "2023", "3"]);
+  });
+  test("an explicit year window: accrual is the patients over its years", () => {
+    const w = {...d, population: {...d.population, years: [2020, 2024] as [number, number]}};
+    expect(feasibility(w, result(), [2020, 2024])).toContain("TMB ≥ 10 (about 9.6 a year).");   // 48 / 5
+  });
+  test("a suppressed year in the recent window gives no rate", () => {
+    const r = result({by_year: [{year: 2022, patients: 12, complete: true}, {year: 2023, patients: null, complete: true}]});
+    expect(feasibility(d, r, null)).not.toContain("a year");
   });
   test("a suppressed count claims no size and has no number", () => {
     const r = result({patients: null, denominator: null});
@@ -178,7 +196,7 @@ describe("feasibility", () => {
   test("no criteria: no 'of whom' clause; report scope is stated", () => {
     const r = result();
     const text = feasibility({...EMPTY}, r, [2020, 2024]);
-    expect(text.startsWith("Between 2020 and 2024, the UCCC sequenced 1,200 patients (about 9.6 a year).")).toBe(true);
+    expect(text.startsWith("Between 2020 and 2024, the UCCC sequenced 1,200 patients (about 12.0 a year over 2021–2023, the last 3 complete years).")).toBe(true);
     expect(text).not.toContain("of whom");
     expect(feasibility({...d, scope: "report"}, r, null)).toContain(". Every criterion was met on the same report.");
     expect(text).not.toContain("same report");

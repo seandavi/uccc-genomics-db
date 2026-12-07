@@ -66,7 +66,7 @@ describe("CompareTable", () => {
 
 describe("Compare", () => {
   const panel = (n: number) => renderToStaticMarkup(
-    <Compare versions={Array.from({length: n}, (_, i) => ({n: i + 1, definition: EMPTY}))} transport={{} as Transport} years={null} onClose={() => {}} />);
+    <Compare versions={Array.from({length: n}, (_, i) => ({n: i + 1, definition: EMPTY}))} transport={{} as Transport} onClose={() => {}} />);
   test("one version: explanation and Close, no checkbox, no disabled button", () => {
     const html = panel(1);
     expect(html).toContain("Compare needs two or more versions.");
