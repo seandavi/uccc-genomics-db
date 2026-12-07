@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
-  BREAKDOWN_DIMS, accrualPerYear, barPct, criterionBody, criterionLabel, fmtCount, fmtPerYear, isEmptyDefinition, pct, pivotAxes, populationLabel, tierFor, yearSlots,
+  BREAKDOWN_DIMS, accrual, accrualWindowLabel, barPct, criterionBody, criterionLabel, fmtCount, fmtPerYear, isEmptyDefinition, pct, pivotAxes, populationLabel, tierFor, yearSlots,
 } from "./cohort.ts";
 import { Start } from "./Start.tsx";
 import type { BreakdownDim, CountResult, Definition, Operation, Options, PivotResult } from "./types.ts";
@@ -30,10 +30,9 @@ export function TierPill({perYear}: {perYear: number}) {
   return <span className={`tier tier-${t.name.split(" ")[0].toLowerCase()}`} title={t.desc}>{t.name}</span>;
 }
 
-function Cards({r, d, options}: {r: CountResult; d: Definition; options: Options | null}) {
+function Cards({r, d, completeThrough}: {r: CountResult; d: Definition; completeThrough: number | null}) {
   const pop = populationLabel(d.population);
-  const window = d.population.years ?? options?.years ?? null;
-  const perYear = accrualPerYear(r.patients, window);
+  const a = accrual(r, d.population.years, completeThrough);
   const share = pct(r.patients, r.denominator);
   return (
     <div className="cards">
@@ -46,9 +45,11 @@ function Cards({r, d, options}: {r: CountResult; d: Definition; options: Options
       </div>
       <div className="card">
         <h3>Accrual</h3>
-        <p className="big">{perYear == null ? "–" : fmtPerYear(perYear)}</p>
-        {window && <p className="sub">per year, {window[0]}–{window[1]}</p>}
-        {perYear != null && <p className="sub"><TierPill perYear={perYear} /></p>}
+        <p className="big">{a == null ? "–" : fmtPerYear(a.perYear)}</p>
+        {a && <p className="sub">{accrualWindowLabel(a)}</p>}
+        {a && <p className="sub"><TierPill perYear={a.perYear} /></p>}
+        {!a && r.patients != null && (d.population.years || completeThrough != null) &&
+          <p className="sub">Not shown: a year in the window is hidden</p>}
       </div>
       {!isEmptyDefinition(d) && <div className="card">
         <h3>Share of population</h3>
@@ -340,7 +341,7 @@ export function Answer({definition, answer, options, tab, onTab, onOp, onRetry, 
             <p aria-live="polite" className="sr-only">
               {r.patients == null ? "patient count not shown" : `${fmtCount(r.patients)} patients`}
             </p>
-            <Cards r={r} d={counted} options={options} />
+            <Cards r={r} d={counted} completeThrough={options?.complete_through ?? null} />
             <DataFootnote onTab={onTab} />
             <Loosen r={r} d={counted} stale={stale} onOp={onOp} />
             {!isEmptyDefinition(counted) && <Funnel r={r} d={counted} />}

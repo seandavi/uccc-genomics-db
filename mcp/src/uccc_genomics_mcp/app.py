@@ -10,6 +10,7 @@ accepted the current portal terms (`terms.py`): the terms page for a browser nav
 """
 import argparse
 import collections
+import datetime
 import json
 import math
 import os
@@ -202,6 +203,7 @@ FIELD_HELP = ("Only this vocabulary field's values (q may then be empty); one of
 class Options(BaseModel):
     entries: list[Option]
     years: tuple[int, int] | None
+    complete_through: int | None = None   # the last complete year in the data: Discover's accrual window ends here
     cut_points: dict[str, list[float]]
     min_cell: int
 
@@ -280,11 +282,18 @@ def run_apply(d: Definition, op: Operation) -> ApplyResult:
     return ApplyResult(definition=new, cohort_id=cohort.cohort_id(new))
 
 
+def last_complete_year(today: datetime.date) -> int:
+    """The last year that can gain no more reports: unified.sql's collected_year_complete rule (Dec 31 + 182 days,
+    the date-shift bound, is before today). From the calendar, not the data, so it says nothing about the data."""
+    y = today.year - 1
+    return y if datetime.date(y, 12, 31) + datetime.timedelta(days=182) < today else y - 1
+
+
 def run_options(q: str, limit: int = 20, field: str | None = None, parent: str | None = None) -> Options:
     v = cohort.vocabulary()
     return Options(entries=[Option(field=e.field, parent=e.parent, value=e.value)
                             for e in v.search(q, limit, field, parent)],
-                   years=v.years, cut_points=v.cut_points, min_cell=v.min_cell)
+                   years=v.years, complete_through=last_complete_year(datetime.date.today()), cut_points=v.cut_points, min_cell=v.min_cell)
 
 
 def run_schema() -> SchemaInfo:

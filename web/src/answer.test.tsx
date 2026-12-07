@@ -22,9 +22,10 @@ const result = (over: Partial<CountResult> = {}): CountResult => ({
   ...over,
 });
 
+const steady = (n: number | null) => [2022, 2023, 2024].map((year) => ({year, patients: n, complete: true}));
 const render = (r: CountResult | null, tab: Tab = "Accrual", extra: Partial<AnswerProps> = {}, d: Definition = def,
                 p: PivotResult | null = null) =>
-  renderToStaticMarkup(<Answer definition={d} answer={r && {d, r, p}} options={{entries: [], years: [2023, 2026], cut_points: {}, min_cell: 5}}
+  renderToStaticMarkup(<Answer definition={d} answer={r && {d, r, p}} options={{entries: [], years: [2023, 2026], complete_through: 2024, cut_points: {}, min_cell: 5}}
     tab={tab} onTab={() => {}} onOp={() => {}} {...extra} />);
 
 describe("suppressed counts", () => {
@@ -66,10 +67,11 @@ describe("suppressed counts", () => {
 
 describe("cards", () => {
   test("share names its denominator; accrual uses the window", () => {
-    const html = render(result());
+    const html = render(result({by_year: [{year: 2022, patients: 3, complete: true}, {year: 2023, patients: 6, complete: true}, {year: 2025, patients: 3, complete: false}]}));
     expect(html).toContain("7%");
     expect(html).toContain("of 120 patients in NSCLC");
-    expect(html).toContain("2.0");   // 8 patients over the 4-year options window
+    expect(html).toContain("3.0");   // (3 + 6 + 0) / 3 over 2022–2024, ending at the data's last complete year
+    expect(html).toContain("per year, 2022–2024 (last 3 complete years)");
     expect(html).toContain("Low / pilot");
   });
   test("the share card's denominator goes through Count; an empty population reads (all patients)", () => {
@@ -92,14 +94,15 @@ describe("cards", () => {
     expect(render(result({patients: null, min_cell: 10})).match(hero)?.[1]).toBe("10");
   });
   test("accrual names its window", () => {
-    expect(render(result())).toContain("per year, 2023–2026");
+    expect(render(result({by_year: steady(6)}))).toContain("per year, 2022–2024 (last 3 complete years)");
     const years = {...def, population: {...def.population, years: [2024, 2025] as [number, number]}};
-    expect(render(result(), "Accrual", {}, years)).toContain("per year, 2024–2025");
-    const html = renderToStaticMarkup(<Answer definition={def} answer={{d: def, r: result(), p: null}} options={null} tab="Accrual" onTab={() => {}} onOp={() => {}} />);
-    expect(html).not.toContain("per year");
+    expect(render(result(), "Accrual", {}, years)).toContain("per year, 2024–2025<");   // an explicit window: patients / its years
+    expect(render(result(), "Accrual", {}, years)).toContain('<p class="big">4.0</p>');
+    expect(render(result())).not.toContain("per year");   // 2024 is suppressed: no rate from a hidden year
+    expect(render(result())).toContain("Not shown: a year in the window is hidden");
   });
   test("accrual shows one decimal below 10 and whole numbers from 10", () => {
-    const html = render(result({patients: 120}));
+    const html = render(result({patients: 120, by_year: steady(30)}));
     expect(html).toContain('<p class="big">30</p>');
     expect(html).not.toContain("30.0");
   });
@@ -429,8 +432,8 @@ describe("states", () => {
     expect(render(result(), "Accrual", {busy: false})).not.toContain("dim");
   });
   test("the accrual tier renders as a pill class per tier", () => {
-    for (const [patients, cls, label] of [[400, "tier-high", "High"], [60, "tier-moderate", "Moderate"], [8, "tier-low", "Low / pilot"]] as const) {
-      const html = render(result({patients}));
+    for (const [patients, cls, label] of [[400, "tier-high", "High"], [20, "tier-moderate", "Moderate"], [8, "tier-low", "Low / pilot"]] as const) {
+      const html = render(result({patients, by_year: steady(patients)}));
       expect(html).toContain(`class="tier ${cls}"`);
       expect(html).toContain(`>${label}<`);
     }

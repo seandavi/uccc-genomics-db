@@ -248,3 +248,14 @@ def test_real_db_matches_hand_written_sql():
                        [gi]).fetchone()
     con.close()
     assert (body["patients"], body["tested"]) == want
+
+
+def test_last_complete_year_is_the_calendar_rule():
+    """Options.complete_through (issue 153): unified.sql's rule, Dec 31 + 182 days before today, from the calendar."""
+    import datetime
+    from uccc_genomics_mcp.app import last_complete_year
+    d = datetime.date
+    assert last_complete_year(d(2026, 12, 7)) == 2025
+    assert last_complete_year(d(2026, 7, 1)) == 2024    # Dec 31 2025 + 182 days is Jul 1 2026: not yet before today
+    assert last_complete_year(d(2026, 7, 2)) == 2025
+    assert last_complete_year(d(2026, 1, 15)) == 2024

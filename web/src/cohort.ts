@@ -40,6 +40,35 @@ export function accrualPerYear(patients: number | null, years: readonly [number,
   return patients / (Math.abs(years[1] - years[0]) + 1);
 }
 
+export const RECENT_YEARS = 3;
+
+/** A cohort's accrual rate and the years it is over. `recent`: no explicit window was set, so it is the
+ *  RECENT_YEARS years ending at `completeThrough` (Options.complete_through, the data's last complete year, not the
+ *  cohort's: a cohort with no patients lately must not slide its window back). A year by_year does not list had no
+ *  patients. Most sequencing is recent, so averaging over the whole data span would understate today's rate (issue
+ *  153). null when the count, or a year in the window, is suppressed (no rate is derived from a hidden cell), or there
+ *  is no window. */
+export interface Accrual { perYear: number; window: readonly [number, number]; recent: boolean }
+export function accrual(r: Pick<CountResult, "patients" | "by_year">, explicit: readonly [number, number] | null | undefined,
+                        completeThrough: number | null | undefined): Accrual | null {
+  if (r.patients == null) return null;
+  if (explicit) return {perYear: accrualPerYear(r.patients, explicit)!, window: explicit, recent: false};
+  if (completeThrough == null) return null;
+  const last = completeThrough;
+  const first = last - RECENT_YEARS + 1;
+  let sum = 0;
+  for (let y = first; y <= last; y++) {
+    const row = r.by_year.find((x) => x.year === y);
+    if (row && row.patients == null) return null;
+    sum += row?.patients ?? 0;
+  }
+  return {perYear: sum / RECENT_YEARS, window: [first, last], recent: true};
+}
+
+/** "per year, 2023–2025 (last 3 complete years)" for a recent window; "per year, 2023–2025" for an explicit one. */
+export const accrualWindowLabel = (a: Accrual): string =>
+  `per year, ${a.window[0]}–${a.window[1]}${a.recent ? ` (last ${RECENT_YEARS} complete years)` : ""}`;
+
 /** Patients a year for display: one decimal below 10, whole numbers (with separators) from 10. */
 export function fmtPerYear(perYear: number): string {
   const tenth = Math.round(perYear * 10) / 10;
@@ -363,15 +392,17 @@ export function comboKey(state: ComboState, key: string, count: number): ComboSt
 // --- feasibility statement -----------------------------------------------------------------------
 
 /** One paragraph for a grant's feasibility section. Every number comes from the result, the window or the definition. */
-export function feasibility(d: Definition, r: CountResult, years: readonly [number, number] | null): string {
+export function feasibility(d: Definition, r: CountResult, years: readonly [number, number] | null, completeThrough: number | null = null): string {
   // A null count says nothing about its size: it is under min_cell or could be worked out by subtraction.
   const n = (x: number | null | undefined, suppressed: string) => (x == null ? suppressed : fmtCount(x));
   const window = years ? `Between ${years[0]} and ${years[1]},` : "To date,";
   const pop = populationLabel(d.population);
-  const perYear = accrualPerYear(r.patients, years);
+  const a = accrual(r, d.population.years, completeThrough);
   let text = `${window} the UCCC sequenced ${n(r.denominator, "a suppressed number of")} patients${pop === "All patients" ? "" : ` in ${pop}`}`;
   if (d.criteria.length) text += `, of whom ${n(r.patients, "a suppressed number")} met: ${d.criteria.map(criterionLabel).join("; ")}`;
-  if (perYear != null) text += ` (about ${perYear.toFixed(1)} a year)`;
+  if (a) text += a.recent
+    ? ` (about ${a.perYear.toFixed(1)} a year over ${a.window[0]}–${a.window[1]}, the last ${RECENT_YEARS} complete years)`
+    : ` (about ${a.perYear.toFixed(1)} a year)`;
   text += ".";
   if (d.scope === "report") text += " Every criterion was met on the same report.";
   if (years) text += " Collection dates are shifted for de-identification, so the last years are partial.";

@@ -1058,6 +1058,8 @@ export interface components {
         };
         /** Options */
         Options: {
+            /** Complete Through */
+            complete_through?: number | null;
             /** Cut Points */
             cut_points: {
                 [key: string]: number[];
