@@ -103,14 +103,17 @@ describe("header", () => {
     expect(h.match(/btn-primary/g)?.length).toBe(1);
     expect(h).toMatch(/class="btn-primary"[^>]*>Feasibility statement</);
     expect(h).not.toContain("<code");
-    expect(h).toContain('aria-label="History"');
-    expect(h).toContain(">Edit 1</option>");
+    expect(h).toContain('aria-label="Version"');
+    expect(h).toContain(">1 (latest)</option>");
+    // one row: the primary action and ⋯ sit before the menu; Share and Compare are inside it
+    expect(h.indexOf(">Feasibility statement<")).toBeLessThan(h.indexOf('id="header-actions"'));
+    expect(h.indexOf(">Share<")).toBeGreaterThan(h.indexOf('id="header-actions"'));
     expect(h).toMatch(/aria-label="Previous edit"[^>]*disabled=""/);
     expect(h).toMatch(/aria-label="Next edit"[^>]*disabled=""/);
-    expect(h).toMatch(/<button[^>]*aria-describedby="compare-why"[^>]*>Compare</);
-    expect(h).toMatch(/<button[^>]*disabled=""[^>]*>Compare</);
+    expect(h).toMatch(/<button[^>]*aria-describedby="compare-why"[^>]*>Compare versions</);
+    expect(h).toMatch(/<button[^>]*disabled=""[^>]*>Compare versions</);
     expect(h).toContain('<span id="compare-why" class="sr-only">Make a change to compare versions</span>');
-    expect(h).toMatch(/<button[^>]*title="Make a change to compare versions"[^>]*>Compare</);
+    expect(h).toMatch(/<button[^>]*title="Make a change to compare versions"[^>]*>Compare versions</);
     expect(h).not.toContain('class="hint"');
     expect(h).toContain('aria-label="More actions"');
     expect(h).toMatch(/aria-label="More actions"[^>]*aria-expanded="false"[^>]*aria-controls="header-actions"/);
@@ -123,11 +126,11 @@ describe("header", () => {
     (globalThis as unknown as {localStorage: unknown}).localStorage = {getItem: () => JSON.stringify(stored), setItem: () => {}};
     try {
       const h = headerOf(renderToStaticMarkup(<App transport={stalled} />));
-      expect(h).toContain(">Edit 1</option>");
-      expect(h).toContain(">Edit 2</option>");
+      expect(h).toContain(">1</option>");
+      expect(h).toContain(">2 (latest)</option>");
       expect(h).not.toMatch(/aria-label="Previous edit"[^>]*disabled=""/);
       expect(h).toMatch(/aria-label="Next edit"[^>]*disabled=""/);
-      expect(h).not.toMatch(/<button[^>]*disabled=""[^>]*>Compare</);
+      expect(h).not.toMatch(/<button[^>]*disabled=""[^>]*>Compare versions</);
       expect(h).not.toContain("Make a change to compare versions");
       expect(h).not.toContain("compare-why");
       expect(h).toContain('value="b"');

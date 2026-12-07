@@ -107,15 +107,16 @@ test("two columns, centred", () => {
   expect(rule(".cols")).toContain("grid-template-columns: minmax(18rem, 22rem) 1fr;");
 });
 
-test("mobile shell: actions behind the more button, history on its own row, sticky summary bar", () => {
+test("shell: actions behind the more button at every width (issue 156); sticky summary bar on phones", () => {
   const mobile = css.match(/@media \(max-width: 600px\)\s*\{([\s\S]*?)\n\}/)?.[1] ?? "";
-  expect(mobile).toContain(".actions { display: none; }");
+  const desktop = css.replace(/@media \(max-width: 600px\)\s*\{[\s\S]*?\n\}/, "");
+  expect(desktop).toContain(".actions { display: none; }");
+  expect(desktop).toMatch(/\.more \{ display: inline-flex/);
+  expect(desktop).toMatch(/\.actions\.open \{[^}]*position: absolute/);
   const inMobile = (sel: string) => mobile.match(new RegExp("\\n\\s*" + sel.replace(/\./g, "\\.") + " \\{([^}]*)\\}"))?.[1] ?? "";
-  expect(inMobile(".more")).toContain("display: inline-flex");
-  expect(inMobile(".history")).toContain("flex-basis: 100%");
   expect(inMobile(".summary-bar")).toContain("position: sticky");
   expect(inMobile(".summary-bar")).toContain("bottom: 0");
-  expect(css.replace(/@media \(max-width: 600px\)\s*\{[\s\S]*?\n\}/, "")).toContain(".summary-bar { display: none; }");
+  expect(desktop).toContain(".summary-bar { display: none; }");
   expect(css.match(/([^{}]*)\{[^}]*suppressed-stripe\) 15%/)?.[1]).toContain(".summary-count.hatched");
 });
 
@@ -204,6 +205,6 @@ test("typeahead rows have a gap, so the ' · ' separator keeps its spaces", () =
   expect(rule(".typeahead li")).toContain("gap: var(--s1)");
 });
 
-test("My requests keeps its header actions on a phone (it has no menu toggle to open them)", () => {
-  expect(css).toMatch(/@media \(max-width: 600px\) \{[^@]*\.requests \.actions \{ display: flex; \}/);
+test("My requests keeps its header actions (it has no menu toggle to open them)", () => {
+  expect(css).toMatch(/\.requests \.actions \{ display: flex;/);
 });
