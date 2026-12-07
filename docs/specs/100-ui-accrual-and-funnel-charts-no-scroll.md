@@ -20,6 +20,9 @@ must be a `--fs-*` token. All changes are in `web/src/` plus one bullet in
 4. A suppressed bar is drawn at the height a count of `min_cell` would have
    (`max(2%, min_cell / max)`), in the accrual chart and the funnel, so a hatched bar is never
    taller (or longer) than a shown bar of `min_cell` or more.
+   *Revised by #155:* a hatched bar is now a short marker, `min(6px, that height)`, so it still never
+   exceeds a `min_cell` bar but a run of hidden years no longer looks like the bulk of a small cohort.
+   The partial year keeps the full bar colour with a dashed edge (it was the lightest bar).
 5. When every listed year is suppressed, the chart collapses to one hatched strip reading
    "Every year under {min_cell} or hidden".
 6. (#105) Suppressed `<5` text in a hatched `td` / `.summary-count` meets 4.5:1 in light and

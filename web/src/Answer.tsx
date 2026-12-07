@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
-  BREAKDOWN_DIMS, accrual, accrualWindowLabel, barPct, criterionBody, criterionLabel, fillYears, fmtCount, fmtPerYear, isEmptyDefinition, pct, pivotAxes, populationLabel, tierFor, yearSlots,
+  BREAKDOWN_DIMS, accrual, accrualWindowLabel, barLength, criterionBody, criterionLabel, fillYears, fmtCount, fmtPerYear, isEmptyDefinition, pct, pivotAxes, populationLabel, tierFor, yearSlots,
 } from "./cohort.ts";
 import { Start } from "./Start.tsx";
 import type { BreakdownDim, CountResult, Definition, Operation, Options, PivotResult } from "./types.ts";
@@ -85,7 +85,7 @@ function Funnel({r, d}: {r: CountResult; d: Definition}) {
             <span className="label">{stepLabel(d, i, s.criterion)}</span>
             <span className="num"><Count n={s.patients} minCell={r.min_cell} /></span>
             <span className="track" aria-hidden="true">
-              <span className={s.patients == null ? "bar hatched" : "bar"} style={{width: `${barPct(s.patients, max, r.min_cell)}%`}} />
+              <span className={s.patients == null ? "bar hatched" : "bar"} style={{width: barLength(s.patients, max, r.min_cell)}} />
             </span>
           </li>
         ))}
@@ -141,7 +141,7 @@ function AccrualTab({r}: {r: CountResult}) {
                 <div key={year} className={row == null ? "col gap" : row.complete ? "col" : "col partial"}>
                   <div className="barbox" aria-hidden="true">
                     {row && <div className={row.patients == null ? "vbar hatched" : "vbar"}
-                      style={{height: `${barPct(row.patients, max, r.min_cell)}%`}} />}
+                      style={{height: barLength(row.patients, max, r.min_cell)}} />}
                   </div>
                   <div className="barlabel" aria-hidden="true">
                     <span>{row ? <Count n={row.patients} minCell={r.min_cell} /> : "–"}</span>
