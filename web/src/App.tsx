@@ -247,6 +247,13 @@ export function App({transport, account, requests}: {transport: Transport; accou
 
   useEffect(() => { account?.me().then(setMe, () => {}); }, [account]);   // a failed me() shows nothing extra
 
+  useEffect(() => {   // a click outside the header closes the ⋯ menu
+    if (!menuOpen) return;
+    const close = (e: MouseEvent) => { if (!(e.target as Element).closest?.("header.top")) setMenuOpen(false); };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [menuOpen]);
+
   useEffect(() => {
     tabRef.current = tab;
     if (tab === "Pivot") refresh();
@@ -305,27 +312,28 @@ export function App({transport, account, requests}: {transport: Transport; accou
         <input aria-label="Cohort name" className="cohort-name" placeholder="Untitled cohort" value={name} maxLength={200}
           onChange={(e) => setName(e.target.value)} onBlur={commitName}
           onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+        {/* one row (issue 156): name, undo/redo, the one primary action, and ⋯ for everything else */}
         <div className="history">
           <button type="button" aria-label="Previous edit" title="Previous edit" disabled={hist.current === 0}
             onClick={() => go(hist.current - 1)}>↶</button>
           <button type="button" aria-label="Next edit" title="Next edit" disabled={hist.current === last}
             onClick={() => go(hist.current + 1)}>↷</button>
-          <label>History{" "}
-            <select aria-label="History" value={hist.current} onChange={(e) => go(Number(e.target.value))}>
-              {hist.versions.map((v, i) => <option key={v.n} value={i}>Edit {v.n}</option>)}
-            </select>
-          </label>
         </div>
+        <button type="button" ref={feasibilityRef} className="btn-primary" aria-expanded={panel === "feasibility"}
+          disabled={panel !== "feasibility" && (!answer || stale)} onClick={() => togglePanel("feasibility")}>Feasibility statement</button>
         <button type="button" ref={moreRef} className="more" aria-label="More actions" aria-expanded={menuOpen}
           aria-controls="header-actions" onClick={() => setMenuOpen(!menuOpen)}>⋯</button>
         <div id="header-actions" className={menuOpen ? "actions open" : "actions"}>
           <button type="button" ref={shareRef} className="btn-secondary" aria-expanded={panel === "share"} onClick={share}>Share</button>
           <button type="button" ref={compareRef} className="btn-secondary" aria-expanded={panel === "compare"} disabled={single}
             aria-describedby={single ? "compare-why" : undefined} title={single ? COMPARE_WHY : undefined}
-            onClick={() => togglePanel("compare")}>Compare</button>
+            onClick={() => togglePanel("compare")}>Compare versions</button>
           {single && <span id="compare-why" className="sr-only">{COMPARE_WHY}</span>}
-          <button type="button" ref={feasibilityRef} className="btn-primary" aria-expanded={panel === "feasibility"}
-            disabled={panel !== "feasibility" && (!answer || stale)} onClick={() => togglePanel("feasibility")}>Feasibility statement</button>
+          <label className="version">Version{" "}
+            <select aria-label="Version" value={hist.current} onChange={(e) => { go(Number(e.target.value)); setMenuOpen(false); }}>
+              {hist.versions.map((v, i) => <option key={v.n} value={i}>{v.n}{i === last ? " (latest)" : ""}</option>)}
+            </select>
+          </label>
           {requests && (
             <>
               <button type="button" className="btn-secondary" disabled={starting} onClick={startRequest}

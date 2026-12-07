@@ -54,9 +54,17 @@ code { background: var(--surface); padding: .1rem .35rem; border-radius: 4px; }
 .top h1 { margin: 0; }
 .top .cohort-name { flex: 1 1 16rem; min-width: 16rem; text-overflow: ellipsis; font-size: var(--fs-xl); line-height: var(--lh-xl); font-weight: 600; background: transparent; border-color: transparent; }
 .top .cohort-name:hover { border-color: var(--line); }
-.history, .actions { display: flex; align-items: center; gap: var(--s2); }
-.actions { margin-left: auto; }
-.more { display: none; }
+.history { display: flex; align-items: center; gap: var(--s2); }
+.more { display: inline-flex; align-items: center; justify-content: center; }
+/* the ⋯ menu at every width (issue 156); My requests has no ⋯ and keeps its links inline */
+.actions { display: none; }
+.requests .actions { display: flex; align-items: center; gap: var(--s2); margin-left: auto; }
+.actions.open {
+  display: flex; flex-direction: column; align-items: stretch; gap: var(--s2); position: absolute; top: 100%; right: var(--s4); z-index: 20;
+  min-width: 14rem; margin: 0; padding: var(--s2); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .12);
+}
+.actions .version { display: flex; align-items: center; justify-content: space-between; gap: var(--s2); }
+.actions .who { padding: 0 var(--s1); border-top: 1px solid var(--line); padding-top: var(--s2); }
 .panel .link { flex: 1; min-width: 0; max-width: 40rem; }
 .top .who { color: var(--muted); }
 
@@ -66,15 +74,7 @@ code { background: var(--surface); padding: .1rem .35rem; border-radius: 4px; }
 
 .summary-bar { display: none; }
 @media (max-width: 600px) {
-  .top .cohort-name { flex: 1 1 0; min-width: 0; }
-  .more { display: inline-flex; align-items: center; justify-content: center; }
-  .history { order: 1; flex-basis: 100%; }
-  .actions { display: none; }
-  .requests .actions { display: flex; }   /* My requests has no ⋯ toggle: its two links stay */
-  .actions.open {
-    display: flex; flex-direction: column; align-items: stretch; position: absolute; top: 100%; right: var(--s4); z-index: 20;
-    margin: 0; padding: var(--s2); background: var(--bg); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 8px 24px rgb(0 0 0 / .12);
-  }
+  .top .cohort-name { flex: 1 1 0; min-width: 10rem; }
   .summary-bar {
     display: flex; align-items: center; gap: var(--s3); position: sticky; bottom: 0; z-index: 10;
     padding: var(--s2) var(--s4); background: var(--surface); border-top: 1px solid var(--line);
