@@ -189,12 +189,13 @@ describe("funnel", () => {
 
 describe("answer heading and data footnote", () => {
   test("the heading is the cohort name or Your cohort", () => {
-    expect(render(result(), "Accrual", {}, {...def, name: "Lung pilot"})).toContain('<h2 id="answer-h" tabindex="-1">Lung pilot</h2>');
-    for (const name of ["", "  "]) expect(render(result(), "Accrual", {}, {...def, name})).toContain('<h2 id="answer-h" tabindex="-1">Your cohort</h2>');
+    // sr-only: the header already shows the name (issue 159); it stays the landmark's name and a focus target
+    expect(render(result(), "Accrual", {}, {...def, name: "Lung pilot"})).toContain('<h2 id="answer-h" class="sr-only" tabindex="-1">Lung pilot</h2>');
+    for (const name of ["", "  "]) expect(render(result(), "Accrual", {}, {...def, name})).toContain('<h2 id="answer-h" class="sr-only" tabindex="-1">Your cohort</h2>');
   });
   test("the footnote sits under the cards, before the tabs", () => {
     const html = render(result());
-    expect(html).toContain(`<p class="hint footnote">${DATA_FOOTNOTE} <button type="button" class="btn-tertiary">More in Data notes</button></p>`);
+    expect(html).toContain(`<div class="hint footnote"><p>${DATA_FOOTNOTE}</p><details><summary>Data notes for this cohort</summary><ul><li>Stage and treatment are not in the data.</li></ul></details></div>`);
     expect(html.indexOf('class="card hero"')).toBeLessThan(html.indexOf('class="hint footnote"'));
     expect(html.indexOf('class="hint footnote"')).toBeLessThan(html.indexOf('class="tabs"'));
   });
@@ -412,7 +413,7 @@ describe("tabs", () => {
     expect(html).toContain("Four chosen: remove one to add another.");
   });
   test("data notes verbatim", () => {
-    expect(render(result(), "Data notes")).toContain("<li>Stage and treatment are not in the data.</li>");
+    expect(render(result())).toContain("<li>Stage and treatment are not in the data.</li>");
   });
 });
 
@@ -449,23 +450,21 @@ describe("states", () => {
 });
 
 describe("Data notes and the answer heading", () => {
-  test("the Data notes tab shows the cohort id for support", () => {
-    const html = render(result(), "Data notes");
-    expect(html).toContain("Cohort ID (for support)");
-    expect(html).toContain("<code>abc</code>");
-    expect(render(result())).not.toContain("<code>abc</code>");
+  test("no Data notes tab; the notes are in the footnote and the cohort id only in Share", () => {
+    const html = render(result());
+    expect(html).not.toContain(">Data notes</button>");
+    expect(html).toContain("<li>Stage and treatment are not in the data.</li>");
+    expect(html).not.toContain("<code>abc</code>");
   });
   test("the answer heading is a focus target", () => {
-    expect(render(result())).toContain('id="answer-h" tabindex="-1"');
+    expect(render(result())).toContain('id="answer-h" class="sr-only" tabindex="-1"');
   });
 });
 
 describe("Answer source", () => {
   const src = readFileSync(join(import.meta.dir, "Answer.tsx"), "utf8");
-  test("the footnote link and the arrow keys both go through selectTab", () => {
-    expect(src).toContain('onClick={() => selectTab("Data notes", onTab)}');
+  test("the arrow keys go through selectTab", () => {
     expect(src).toContain("selectTab(TABS[next], onTab);");
-    expect(src).not.toContain('onClick={() => onTab("Data notes")}');
   });
   test("a suggestion focuses Rows, and PivotTab is not remounted by a key", () => {
     expect(src).not.toContain("key={JSON.stringify(definition.pivot)}");

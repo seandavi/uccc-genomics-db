@@ -38,10 +38,10 @@ describe("criterion cards", () => {
     expect(options(html, "c1")).toEqual(["include", "exclude", "tested_negative"]);
     expect(options(html, "c2")).toEqual(["include", "exclude"]);
   });
-  test("+ Then, on a later report is offered for a finding, not for an exclusion or a sequence", () => {
-    expect(render({...EMPTY, criteria: [alt]})).toContain(">+ Then, on a later report</button>");
-    expect(render({...EMPTY, criteria: [{...alt, mode: "exclude"} as Criterion]})).not.toContain(">+ Then, on a later report</button>");
-    expect(render({...EMPTY, criteria: [sequence]})).not.toContain(">+ Then, on a later report</button>");
+  test("+ Later report is offered for a finding, not for an exclusion or a sequence", () => {
+    expect(render({...EMPTY, criteria: [alt]})).toContain(">+ Later report</button>");
+    expect(render({...EMPTY, criteria: [{...alt, mode: "exclude"} as Criterion]})).not.toContain(">+ Later report</button>");
+    expect(render({...EMPTY, criteria: [sequence]})).not.toContain(">+ Later report</button>");
   });
   test("the same-report toggle shows with two criteria, below the cards, or when on", () => {
     expect(render(EMPTY)).not.toContain("same report");
@@ -82,13 +82,13 @@ describe("criterion cards", () => {
     expect(render({...EMPTY, scope: "report"})).not.toMatch(/<input type="checkbox" disabled=""/);
   });
   test("no later-report adder at report scope", () => {
-    expect(render({...EMPTY, scope: "report", criteria: [alt]})).not.toContain(">+ Then, on a later report</button>");
+    expect(render({...EMPTY, scope: "report", criteria: [alt]})).not.toContain(">+ Later report</button>");
   });
   test("a per-patient data criterion has no Edit; no + Or another for data", () => {
     const html = render({...EMPTY, criteria: [data]});
     expect(html).not.toContain(">Edit</button>");
     expect(html).not.toContain(">+ Or another</button>");
-    expect(html).not.toContain(">+ Then, on a later report</button>");
+    expect(html).not.toContain(">+ Later report</button>");
   });
   test("the header holds the mode, a separator, the label and Remove, in that order", () => {
     const html = render({...EMPTY, criteria: [alt]});

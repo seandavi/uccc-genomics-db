@@ -192,7 +192,7 @@ test("cards: hero on top, two below up to 960px, after the base grid", () => {
 });
 
 test("the footnote link is underlined, not colour-only", () => {
-  expect(rule(".footnote .btn-tertiary")).toContain("text-decoration: underline");
+  expect(rule(".footnote summary")).toContain("text-decoration: underline");
 });
 
 test("criterion card header is one row: no wrap, the label shrinks, the mode pill fits its text", () => {

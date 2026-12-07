@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import {
-  DATA_ENTRIES, EMPTY, EXAMPLES, KIND_LABELS, MAX_VERSIONS, accrual, accrualPerYear, recentCount, recentWindow, windowed, addToPopulation, barPct, capitalise, cardLabel, comboKey, criterionLabel, dataEntries,
+  DATA_ENTRIES, EMPTY, EXAMPLES, KIND_LABELS, MAX_VERSIONS, accrual, accrualPerYear, recentCount, recentWindow, windowed, addToPopulation, barPct, defaultBreakdown, capitalise, cardLabel, comboKey, criterionLabel, dataEntries,
   exampleLabel, feasibility, fillYears, fmtCount, fmtPerYear, forScope, isEmptyDefinition, kindLabel, modesFor, newCriterion, optionText, pct, pivotAxes, populationLabel, pushVersion, readShareHash, shareHash, tierFor, yearSlots,
   type History,
 } from "./cohort.ts";
@@ -24,6 +24,13 @@ describe("numbers", () => {
     expect(barPct(0, 50, 5)).toBe(0);
     expect(barPct(3, 10000, 5)).toBe(2);
     expect(barPct(null, 0, 5)).toBe(2);   // nothing shown: no scale, a stub rather than a full bar
+  });
+  test("defaultBreakdown: the first dimension the population doesn't pin to one value", () => {
+    const pop = (over: Partial<Population>) => ({...EMPTY, population: {...EMPTY.population, ...over}});
+    expect(defaultBreakdown(EMPTY)).toBe("oncotree");
+    expect(defaultBreakdown(pop({oncotree: ["NSCLC"]}))).toBe("vendor");
+    expect(defaultBreakdown(pop({oncotree: ["NSCLC", "LUAD"]}))).toBe("oncotree");
+    expect(defaultBreakdown(pop({oncotree: ["NSCLC"], vendor: ["fmi"], sex: ["female"], age_band: ["<50"]}))).toBe("assay_class");
   });
   test("fillYears fills a year axis's gaps with 0 and leaves other axes alone", () => {
     const m = (value: string, patients: number | null) => ({value, patients});
