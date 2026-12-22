@@ -87,7 +87,7 @@ mcp/            genomics-mcp: read-only MCP server over the de-id file (mcp/READ
                 genomics-cohort-api: the cohort page's floored-count endpoint (below)
                 app.py: genomics-app, FastAPI REST (/api/*) + MCP (/mcp) over cohort/, behind authen
                 cohort/: cohort definition, operations, cohort_id, compiler and suppression over mart.*
-dashboard/      Observable Framework site over aggregates of the de-id file (below)
+dashboard/      Observable Framework site over aggregates of the de-id file, local only (below)
 web/            Discover: React + TypeScript (Vite, bun) cohort builder over genomics-app's REST API (below)
 tests/          pytest: synthetic load -> deid -> unified, MCP query guard, cohort API, dashboard loader governance
 ```
@@ -225,36 +225,16 @@ asks the cohort API (below) live.
 4. **Biomarkers** (`/biomarkers`) — TMB, MSI, PD-L1, LOH, VAF distributions, and every other Caris IHC marker (HER2, ER/PR, AR, MMR, ALK, CLDN18, FOLR1 …) by disease with calls shown as Caris reports them. FMI has no IHC.
 5. **Coverage & quality** (`/coverage`) — panels, gene coverage, report status, purity, known gaps.
 
-Google Analytics (`G-KLLV1GCF4E`) is in the page head.
+The site is no longer hosted or deployed. Production is the campus app at
+`https://uccc-genomics.cancerdatasci.org` ([Production (container)](#production-container)), which
+replaced the Cloudflare Worker `uccc-genomics-dashboard` (#172). The site still builds and runs
+locally:
 
 ```bash
 cd dashboard && npm install
 npm run dev      # live preview on http://localhost:3000
 npm run build    # -> dashboard/dist/, ~5 s
-npm run deploy   # -> Cloudflare Worker `uccc-genomics-dashboard` (needs CLOUDFLARE_API_TOKEN)
 ```
-
-Hosting is a Cloudflare Workers static-assets site, deployed by the systemd
-service after every daily load with the `cdsci-cloudflare-workers-token`
-secret from GSM. Users reach it at `https://uccc-genomics.cancerdatasci.org`
-behind **Cloudflare Access** (one-time PIN to an institutional email), so no
-Claude, VPN or tailnet is needed. `workers_dev` and preview URLs are off in
-`dashboard/wrangler.toml` because Access only guards the custom domain.
-
-Access is configured (done 2026-09; the hostname 302s to the Access login
-for anonymous requests) as: Zero Trust → Access → Applications → Self-hosted,
-domain `uccc-genomics.cancerdatasci.org`, identity provider One-time PIN,
-policy Allow "Emails ending in" `@cuanschutz.edu`, session 24h. Add domains
-there, not in this repo. If the Access application is ever deleted, comment
-out `routes` in `dashboard/wrangler.toml` first: the Worker would otherwise
-serve the site unauthenticated on the custom domain.
-
-Known One-time PIN failure: the PIN email also carries a sign-in link that
-redeems the same code, and campus mail scanners (Safe Links, Proofpoint)
-follow it on arrival, so the user sees "this PIN has already been used". No
-Access setting removes the link. Workaround is "Request new code" and typing
-it at once; the durable fix is switching the IdP to Microsoft Entra ID for
-the campus tenant (issue #17).
 
 ### Cohort API
 
@@ -275,19 +255,10 @@ uv run genomics-cohort-api --auth none --static dashboard/dist --port 8091
 journalctl --user -u genomics-cohort-api   # audit log, one JSON line per query
 ```
 
-In production the dashboard Worker (`dashboard/worker.js`) forwards `/api/*`
-to `uccc-genomics-api.cancerdatasci.org`, a proxied hostname for Traefik on
-this host (`monode/infrastructure/compose/traefik/config/uccc-genomics-api.yml`),
-which routes to `172.19.0.1:8090`. That hostname is not behind Access itself:
-the API refuses any request without a valid Access JWT (header or
-`CF_Authorization` cookie, both forwarded by the Worker) for `ACCESS_TEAM` /
-`ACCESS_AUD` in `.env`, the team and AUD tag of the `uccc-genomics` Access
-application. Only `/api/health` is open, for the GCP uptime check
-(`monode/infrastructure/terraform/apps/uccc_genomics/`).
-
-The site only ever contains suppressed aggregates, but it does leave campus:
-if the DUA reads "data or any derivative", host it on the box behind Traefik
-instead (nginx over `dist/`, IP allowlist).
+The API has no public route now: the Worker that forwarded `/api/*` to it is retired and its
+`uccc-genomics-api` DNS record is gone. Without `--auth none` it refuses any request without a valid
+Cloudflare Access JWT (header or `CF_Authorization` cookie) for `ACCESS_TEAM` / `ACCESS_AUD` in
+`.env`; only `/api/health` is open.
 
 ### Cohort app (genomics-app)
 
@@ -515,14 +486,13 @@ line per count or pivot) are on stdout; Docker rotates them at 10 x 50 MB.
 **Rollback.** `docker image ls uccc-genomics-app`, set `APP_TAG` in `deploy/.env` to the previous
 tag, `docker compose -f deploy/compose.yaml up -d`.
 
-**monode follow-ups, for a person, before the first `up`:**
+**Set up in monode, outside this repo:**
 
 1. An A record for `<APP_HOST>` (`uccc-genomics.cancerdatasci.org`, one level under the zone so the
    `*.cancerdatasci.org` edge and Origin certificates cover it) to the host's public IP,
-   `proxied = true`, in `terraform/apps/dns/cancerdatasci_org.tf`. That name was the Cloudflare
-   Worker dashboard's: remove the Worker's custom domain and its Cloudflare Access application first.
-2. A second uptime check and alert policy in `terraform/apps/uccc_genomics/` on
-   `https://<APP_HOST>/api/health` (status 200, body contains `Healthy`), like the existing one.
+   `proxied = true`, in `terraform/apps/dns/cancerdatasci_org.tf` or the app's own module.
+2. An uptime check and alert policy in `terraform/apps/uccc_genomics/` on
+   `https://<APP_HOST>/api/health` (status 200, body contains `Healthy`).
 3. The GSM session secret above.
 
 The Authentik redirect URI `https://<APP_HOST>/auth/callback` is already registered.

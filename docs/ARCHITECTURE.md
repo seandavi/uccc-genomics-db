@@ -37,8 +37,7 @@ and the decisions behind it. Tracking issue: #23.
    operation through both and requires identical results. The free-SQL `query` tool stays on
    the internal tailnet MCP server only.
 5. **FastAPI** for the new service (Starlette underneath, so the existing pieces port).
-   The current `genomics-cohort-api` keeps serving the public dashboard until that page is
-   retired.
+   The public dashboard that `genomics-cohort-api` served is retired (#172).
 6. **React** (TypeScript, Vite, bun) for the Discover app, served same-origin by the FastAPI
    service. Its transport sits behind one `apply(op)` seam, so the MCP App reuses it.
 7. **Postgres** for saved cohorts, versions and the audit log: one database on the host's shared
@@ -76,8 +75,8 @@ and the decisions behind it. Tracking issue: #23.
 12. **The app is campus-only, with a public landing page.** The public totals (patients, reports,
     tumor types, vendors, years) are the campus app's landing page (`/`, fed by the open
     `GET /api/public/summary`: fixed aggregates, floored at 5 and rounded to 10, #41); everything
-    else, Discover included (`/discover`), is behind login. The Cloudflare dashboard and
-    `genomics-cohort-api` retire in a follow-up once production hosting is live.
+    else, Discover included (`/discover`), is behind login. The Cloudflare dashboard is retired
+    (#172); `genomics-cohort-api` retires in a follow-up.
 
 ## Development
 

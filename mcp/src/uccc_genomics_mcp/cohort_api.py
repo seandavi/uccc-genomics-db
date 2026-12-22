@@ -258,7 +258,7 @@ def health(request: Request):
 
 def app(static_dir=None):
     routes = [Route("/api/cohort", cohort), Route("/api/options", options), Route("/api/health", health)]
-    if static_dir:  # local dev only: serve the built dashboard same-origin, as the Worker does in production
+    if static_dir:  # local dev only: serve the built dashboard same-origin
         from starlette.staticfiles import StaticFiles
         routes.append(Mount("/", StaticFiles(directory=static_dir, html=True)))
     return Starlette(routes=routes)
