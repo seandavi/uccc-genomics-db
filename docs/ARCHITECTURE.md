@@ -76,7 +76,7 @@ and the decisions behind it. Tracking issue: #23.
     tumor types, vendors, years) are the campus app's landing page (`/`, fed by the open
     `GET /api/public/summary`: fixed aggregates, floored at 5 and rounded to 10, #41); everything
     else, Discover included (`/discover`), is behind login. The Cloudflare dashboard is retired
-    (#172); `genomics-cohort-api` retires in a follow-up.
+    (#172), and so is the `genomics-cohort-api` service; its code stays for the local dashboard.
 
 ## Development
 
