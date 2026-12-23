@@ -238,12 +238,12 @@ npm run build    # -> dashboard/dist/, ~5 s
 
 ### Cohort API
 
-`mcp/src/uccc_genomics_mcp/cohort_api.py` (`genomics-cohort-api`,
-`systemd/genomics-cohort-api.service`), designed in `dashboard/COHORT_TOOL.md`.
+`mcp/src/uccc_genomics_mcp/cohort_api.py` (`genomics-cohort-api`), the local dashboard's backend,
+designed in `dashboard/COHORT_TOOL.md`.
 A fixed-parameter endpoint: every parameter is an allow-list read from the DB
 (values with under 5 patients are left out), values reach SQL only as bound
 parameters, every count under 5 becomes `null` (plus secondary suppression and
-the whole-cohort rule), and every request is logged to journald with the
+the whole-cohort rule), and every request is logged to stdout with the
 user's email from the Access JWT. It uses the MCP server's hardened read-only
 connection, one per request, so the daily rebuild needs no restart.
 `tests/test_cohort_api.py` pins all of that on a synthetic DB and checks the
@@ -252,11 +252,10 @@ real DB against hand-written SQL.
 ```bash
 uv run genomics-cohort-api --auth none --static dashboard/dist --port 8091
 # local dev: API + built site same-origin at http://localhost:8091/cohort.html
-journalctl --user -u genomics-cohort-api   # audit log, one JSON line per query
 ```
 
-The API has no public route now: the Worker that forwarded `/api/*` to it is retired and its
-`uccc-genomics-api` DNS record is gone. Without `--auth none` it refuses any request without a valid
+The API is no longer hosted: its systemd unit, Traefik route and DNS record are gone, as is the Worker
+that forwarded `/api/*` to it (#172). Without `--auth none` it refuses any request without a valid
 Cloudflare Access JWT (header or `CF_Authorization` cookie) for `ACCESS_TEAM` / `ACCESS_AUD` in
 `.env`; only `/api/health` is open.
 

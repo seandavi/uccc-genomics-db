@@ -11,7 +11,8 @@ the scripts are one-off and not committed.
 ## Status
 
 The Cloudflare Worker dashboard described here is retired (#172); production is the campus app
-(README "Production (container)"). The rest of this file is the phase 1 design record.
+(README "Production (container)"). The cohort API service is retired too; the
+code runs locally only. The rest of this file is the phase 1 design record.
 
 Phase 1 is built (`mcp/src/uccc_genomics_mcp/cohort_api.py`, `dashboard/src/cohort.md`,
 `tests/test_cohort_api.py`); the static cohort loader is gone. Where it differs from
