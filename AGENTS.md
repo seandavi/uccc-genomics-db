@@ -114,6 +114,7 @@ systemd/        unit files (symlinked into ~/.config/systemd/user on the host)
 ## Commands
 
 ```bash
+just install && just check          # CI's test and typecheck steps (not its container job)
 uv sync                             # root + mcp/ workspace member (via the root dev group)
 uv run pytest -q                    # ~10-30 s; real-DB tests skip when $DATA/genomics.duckdb is absent
 (cd dashboard && npm ci && npm test)   # cohort page helpers
